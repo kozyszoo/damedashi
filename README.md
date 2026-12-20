@@ -43,7 +43,7 @@ damedashi learn record <回のフォルダ> res.json
 - ローカルの HTML を撮るとき、そのページからは同じフォルダの中の Web の素材（html・css・js・画像・フォント・動画）が読めます。隠しファイルと、それ以外の種類のファイル（.md・.json・.env など）は読めません。見せたくないファイルは、撮るページと別のフォルダに置いてください。
 - 前の回の指摘を「まだ」にして開き直すとき、位置は前の回の画像の座標をそのまま使います。画像の大きさが変わった回では位置がずれるので、描き直してください（v0.2 で座標を変換します）。
 
-対応 OS は macOS と Linux です（Windows は対象外）。Python 3.10 以上が必要です。
+対応 OS は macOS と Linux です（Windows は対象外）。Python 3.11 以上が必要です。
 
 脆弱性の報告は [SECURITY.md](SECURITY.md)、何を守り何を守らないかは [docs/threat-model.md](docs/threat-model.md)、手伝い方は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
 

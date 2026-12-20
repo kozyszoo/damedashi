@@ -43,7 +43,7 @@ When you capture a file, the images and notes go to `reviews/` next to it. If th
 - A local HTML page can read the web assets (html, css, js, images, fonts, video) in its own folder. Hidden files and other file types (.md, .json, .env ...) are not served. Keep files you do not want exposed out of that folder.
 - When a note from the previous round is reopened, it keeps the previous image's coordinates. If the image size changed, redraw it (v0.2 converts coordinates).
 
-macOS and Linux (no Windows). Python 3.10 or later.
+macOS and Linux (no Windows). Python 3.11 or later.
 
 Report vulnerabilities as described in [SECURITY.md](SECURITY.md). What is and is not protected: [docs/threat-model.md](docs/threat-model.md). How to help: [CONTRIBUTING.md](CONTRIBUTING.md).
 
