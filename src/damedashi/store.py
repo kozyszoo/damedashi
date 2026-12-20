@@ -1,0 +1,104 @@
+"""On-disk state: requests, rounds and JSON helpers. The lowest layer; imports nothing else from the package but config.
+
+Layout under the data home (compatible with the files the original visual-review tool wrote):
+  requests/<id>.json     one review request: id, rdir, title, kind, round, pages, project, created[, cancelled]
+  <round dir>/           meta.json, elements.json, pages/pNNN.png, draft.json, submitted.json, out/, resolution.json
+"""
+import contextlib
+import fcntl
+import json
+import os
+import re
+import threading
+from pathlib import Path
+
+from . import SCHEMA, config
+
+STATUSES = ("waiting", "submitted", "resolved", "cancelled", "missing")
+RID = re.compile(r"[a-z0-9]{1,32}")
+
+
+def home() -> Path:
+    return config.current().home
+
+
+@contextlib.contextmanager
+def locked(directory):
+    """Exclusive lock on a folder, shared by the server and the CLI."""
+    with open(Path(directory) / ".lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def write_json(path, obj, version=True):
+    """Write atomically. New files carry "v" (schema version) unless version=False."""
+    if version and isinstance(obj, dict) and "v" not in obj:
+        obj = {"v": SCHEMA, **obj}
+    tmp = Path(f"{path}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
+
+
+def read_json(path, default=None):
+    p = Path(path)
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return default
+
+
+def schema_of(obj) -> int:
+    """Files written before versioning have no "v": read them as version 1."""
+    return int(obj.get("v", 1)) if isinstance(obj, dict) else 1
+
+
+def status(item) -> str:
+    rdir = Path(item["rdir"])
+    if item.get("cancelled"):
+        return "cancelled"
+    if not rdir.exists():
+        return "missing"
+    if (rdir / "resolution.json").exists():
+        return "resolved"
+    if (rdir / "submitted.json").exists():
+        return "submitted"
+    return "waiting"
+
+
+def request_path(rid) -> Path:
+    if not RID.fullmatch(str(rid)):
+        raise LookupError(f"bad request id: {rid}")
+    return home() / "requests" / f"{rid}.json"
+
+
+def item_of(rid):
+    """(path, item) for a request id. Raises LookupError when it does not exist."""
+    path = request_path(rid)
+    item = read_json(path)
+    if not item:
+        raise LookupError(f"no such request: {rid}")
+    return path, item
+
+
+def requests():
+    items = [read_json(f) for f in sorted((home() / "requests").glob("*.json"))]
+    return sorted((dict(i, status=status(i)) for i in items if i), key=lambda i: i["created"], reverse=True)
+
+
+def rounds_of(base) -> list[int]:
+    return sorted(int(p.name[1:]) for p in Path(base).glob("r*") if p.is_dir() and re.fullmatch(r"r\d+", p.name))
+
+
+def previous(rdir):
+    """The latest earlier round of the same target that was submitted, with how each note was resolved."""
+    rdir = Path(rdir)
+    for n in range(int(rdir.name[1:]) - 1, 0, -1):
+        p = rdir.parent / f"r{n:02d}"
+        res = read_json(p / "out/review.json")
+        if res and (p / "submitted.json").exists() and res.get("origin") in (None, "self"):
+            break
+    else:
+        return None
+    fix = read_json(p / "resolution.json", {"items": []})
+    done = {i["id"]: i for i in fix.get("items", [])}
+    return {"dir": p, "pages": res["pages"], "annotations": [dict(a, resolution=done.get(a["id"])) for a in res["annotations"]]}

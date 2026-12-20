@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>赤入れレビュー</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header>
+  <a id="home" class="nodeco">☰</a><button id="foldl" class="fold" title="左のページ一覧を畳む・開く（[）" aria-label="ページ一覧を畳む">◧</button><span id="title"></span>
+  <button id="prevp" aria-label="前のページ">‹</button><span id="pno"></span><button id="nextp" aria-label="次のページ">›</button>
+  <button data-tool="move" title="V">移動</button>
+  <button data-tool="rect" title="R">□ 四角</button>
+  <button data-tool="arrow" title="A">↗ 矢印</button>
+  <button data-tool="text" title="T">A 文字</button>
+  <button id="undo" title="⌘Z">戻す</button>
+  <span class="sp"></span>
+  <button id="foldr" class="fold" title="右の指摘一覧を畳む・開く（]）" aria-label="指摘一覧を畳む">◨</button>
+  <button id="ok" title="O">このページOK</button>
+  <button id="submit" class="primary">送信</button>
+</header>
+<div id="layout">
+  <nav id="thumbs"></nav>
+  <main id="stage">
+    <div class="row" id="zooms">
+      <button id="zout" aria-label="縮小">−</button><button id="zfit" title="0">100%</button><button id="zin" aria-label="拡大">＋</button>
+      <button id="zall">全体</button><span class="mut">2本指でも拡大・縮小と移動</span>
+    </div>
+    <div id="view"><canvas id="cv"></canvas></div>
+    <div class="row mt8">
+      <button id="pagec">＋ ページ全体への指摘</button>
+      <button id="before" hidden>前の版を表示</button>
+      <span class="mut" id="saved"></span>
+    </div>
+  </main>
+  <aside>
+    <h3>このページの指摘</h3><div id="list"></div>
+    <div id="prevwrap"><h3>前回の指摘（直ったか確認）</h3><div id="prevlist"></div></div>
+  </aside>
+</div>
+
+<div id="sheet" role="dialog" aria-label="指摘の内容">
+  <div class="row"><b id="sh-title"></b><span class="mut">コメントはスマホの音声入力も可</span></div>
+  <textarea id="sh-text" rows="3" placeholder="どう直すか（例: 文字が小さい／この2つを横に並べる）"></textarea>
+  <div class="chips" id="sh-cat"></div>
+  <div class="chips" id="sh-pri"></div>
+  <label class="row"><input type="checkbox" id="sh-always"> 今後も守る</label>
+  <div class="row mt10"><button id="sh-del">削除</button><span class="grow"></span><button id="sh-ok" class="primary">決定</button></div>
+</div>
+
+<div id="send" role="dialog" aria-label="送信の確認">
+  <b class="warn">まだ送っていません</b>
+  <p id="send-sum"></p>
+  <textarea id="overall" rows="3" placeholder="全体へのコメント（任意）"></textarea>
+  <div class="row mt10"><button id="send-back">戻る</button><span class="grow"></span><button id="send-go" class="primary big">この内容で送る</button></div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

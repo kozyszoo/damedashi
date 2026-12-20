@@ -1,0 +1,127 @@
+"""End to end without a browser: capture an image, sign in, save a draft, submit, receive, learn, and compare in round 2.
+
+Runs a real server in a temporary data folder on a free port. Run with: python -m unittest discover -s tests
+"""
+import http.cookiejar
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+DRAFT = {"anns": [], "ok": [], "verdicts": {}, "nextId": 1, "overall": "", "client": "c", "seq": 1, "base": ""}
+
+
+class Flow(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PIL import Image
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.dir = Path(cls.tmp.name)
+        cls.port = free_port()
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("DAMEDASHI_")}      # never touch the real data or rules
+        cls.env = {**clean, "DAMEDASHI_HOME": str(cls.dir / "home"), "DAMEDASHI_PORT": str(cls.port),
+                   "PYTHONPATH": str(ROOT / "src"), "DAMEDASHI_LANG": "ja"}
+        cls.img = cls.dir / "screen.png"
+        Image.new("RGB", (800, 600), "white").save(cls.img)
+        cls.base = f"http://127.0.0.1:{cls.port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        pidfile = cls.dir / "home" / "server.pid"      # stop only the server this test started
+        if pidfile.exists():
+            try:
+                os.kill(int(pidfile.read_text()), 15)
+            except ProcessLookupError:
+                pass
+        cls.tmp.cleanup()
+
+    def cli(self, *args, ok=True):
+        r = subprocess.run([sys.executable, "-m", "damedashi", *args], env=self.env, cwd=self.dir, capture_output=True, text=True, timeout=120)
+        if ok:
+            self.assertEqual(r.returncode, 0, r.stderr)
+        return r
+
+    def call(self, opener, path, data=None, headers=None):
+        h = {"Content-Type": "application/json", **(headers or {})}
+        req = urllib.request.Request(self.base + path, data=None if data is None else json.dumps(data).encode(), headers=h)
+        try:
+            with opener.open(req, timeout=20) as x:
+                return x.status, x.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
+    def test_flow(self):
+        req = json.loads(self.cli("request", str(self.img), "--title", "画面").stdout)
+        rid, rdir = req["id"], Path(req["round_dir"])
+        op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        anon = urllib.request.build_opener()
+        path = req["url"][len(self.base):]
+        self.assertEqual(self.call(anon, f"/r/{rid}/api/data")[0], 403)
+        self.assertEqual(self.call(op, path)[0], 200)
+        self.assertEqual(self.call(anon, path)[0], 403, "a code works only once")
+        o = {"Origin": self.base}
+        self.assertEqual(self.call(op, f"/r/{rid}/api/draft", {"x": 1})[0], 403, "POST without Origin")
+        self.assertEqual(self.call(op, f"/r/{rid}/api/draft", {"x": 1}, {"Origin": "http://127.0.0.1:1"})[0], 403)
+        self.assertEqual(self.call(op, f"/r/{rid}/api/draft", DRAFT, o)[0], 200)
+        self.assertEqual(self.call(op, f"/r/{rid}/api/draft", {"client": "c", "seq": 2, "base": ""}, o)[0], 400, "a draft without anns")
+        bad = {"annotations": [{"id": 1, "page": 1, "type": "rect", "x1": 1e9, "y1": 1, "x2": 2, "y2": 2}], "client": "c", "seq": 2}
+        self.assertEqual(self.call(op, f"/r/{rid}/api/submit", bad, o)[0], 400)
+        self.assertEqual(json.loads((rdir / "draft.json").read_text())["seq"], 1, "a failed submit keeps the draft")
+        good = {"annotations": [{"id": 1, "page": 1, "type": "rect", "x1": 10, "y1": 10, "x2": 200, "y2": 100, "comment": "余白を広く"}],
+                "ok_pages": [], "overall": "", "client": "c", "seq": 3, "draft": {"client": "c", "seq": 3}}
+        self.assertEqual(self.call(op, f"/r/{rid}/api/submit", good, o)[0], 200)
+        self.assertEqual(self.call(op, f"/r/{rid}/api/submit", good, o)[0], 409)
+        self.assertTrue((rdir / "out/annotated/p001.png").exists() and (rdir / "out/crops/a001.png").exists())
+        self.assertIn("余白を広く", (rdir / "out/review.md").read_text())
+        self.assertEqual(json.loads(self.cli("receive", rid).stdout)["recorded"], False)
+        # a new round is refused until the previous one is recorded
+        self.assertNotEqual(self.cli("request", str(self.img), "--title", "画面", ok=False).returncode, 0)
+        res = {"items": [{"id": 1, "action": "fixed", "done": "余白を 24px に", "rule": {"new": "見出しの上下に余白を取る", "category": "レイアウト"}}],
+               "overall_rules": []}
+        (self.dir / "res.json").write_text(json.dumps(res, ensure_ascii=False))
+        self.cli("learn", "record", str(rdir), str(self.dir / "res.json"))
+        self.assertIn("R001", self.cli("learn", "list", "--kind", "app").stdout)
+        skill = self.dir / "home/rules/ui-fix-rules/SKILL.md"
+        self.assertIn("damedashi:generated", skill.read_text())
+        req2 = json.loads(self.cli("request", str(self.img), "--title", "画面").stdout)
+        op2 = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        self.call(op2, req2["url"][len(self.base):])
+        data = json.loads(self.call(op2, f"/r/{req2['id']}/api/data")[1])
+        self.assertEqual(data["prev"]["annotations"][0]["resolution"]["done"], "余白を 24px に")
+        self.assertEqual(self.call(op2, "/", headers={"Host": f"evil.test:{self.port}"})[0], 403)
+        # Origin must belong to the Host of the same request
+        self.assertEqual(self.call(op2, f"/r/{req2['id']}/api/draft", DRAFT, {"Origin": f"http://localhost:{self.port}"})[0], 403)
+        self.assertEqual(self.call(op2, f"/r/{req2['id']}/api/draft", {"seq": 1}, {"Origin": self.base})[0], 400, "draft needs a client")
+        # an unused code dies with logout --all
+        link = self.cli("open").stdout.strip()
+        self.cli("logout", "--all")
+        self.assertEqual(self.call(urllib.request.build_opener(), link[len(self.base):])[0], 403)
+        self.assertEqual(self.call(op2, "/")[0], 403, "sessions are gone")
+
+    def test_interrupted_output_is_not_final(self):
+        req = json.loads(self.cli("request", str(self.img), "--title", "中断", "--out", str(self.dir / "cut")).stdout)
+        rdir = Path(req["round_dir"])
+        (rdir / "out").mkdir()
+        (rdir / "out/review.json").write_text(json.dumps({"origin": "self", "annotations": [], "pages": 1, "round": 1}))
+        self.assertNotEqual(self.cli("learn", "template", str(rdir), ok=False).returncode, 0)
+        self.assertNotEqual(self.cli("done", req["id"], ok=False).returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

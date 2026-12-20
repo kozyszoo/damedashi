@@ -1,0 +1,11 @@
+#!/bin/bash
+# コミット前に、本人固有の文字列（禁止リスト）が入っていないか確かめる。
+# 禁止リストはリポジトリの外に置く（~/.config/damedashi-oss/denylist.txt、1行1語、権限 600）。無ければ止める。
+DENY="${DAMEDASHI_DENYLIST:-$HOME/.config/damedashi-oss/denylist.txt}"
+[ -f "$DENY" ] || { echo "禁止リストがありません: $DENY（作ってからコミットする）" >&2; exit 1; }
+added=$(git diff --cached -U0 --no-color) || { echo "git diff に失敗しました" >&2; exit 1; }
+hits=$(printf '%s\n' "$added" | grep -E '^\+' | grep -v '^+++' | grep -n -i -F -f "$DENY"); rc=$?
+# grep: 0 = 見つかった、1 = 見つからない、2 以上 = 検査そのものの失敗
+if [ $rc -ge 2 ]; then echo "禁止リストの検査に失敗しました" >&2; exit 1; fi
+if [ $rc -eq 0 ]; then echo "禁止リストの語が含まれています（該当行の先頭のみ表示）:" >&2; echo "$hits" | cut -c1-80 >&2; exit 1; fi
+if command -v gitleaks >/dev/null 2>&1; then gitleaks protect --staged --redact -v || exit 1; else echo "注意: gitleaks が未導入です（導入してから公開する）" >&2; fi

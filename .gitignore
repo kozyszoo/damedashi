@@ -1,0 +1,28 @@
+# 実データ・設定・秘密（公開しない）
+.env
+.env.*
+*.local.*
+config.json
+profiles/
+inbox/
+rejected/
+unsent/
+pages/
+annotated/
+crops/
+review.json
+draft*.json
+transcript.txt
+.firebase/
+firebase-debug.log
+public/config.js
+# 作業物
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+dist/
+.DS_Store
+*.egg-info/
+build/
+dist/

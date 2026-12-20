@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "damedashi"
+version = "0.1.0.dev0"
+description = "スクショに赤入れして、場所つきの指摘を AI エージェントへ渡す（Draw on screenshots, hand element-aware feedback to your AI agent）"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10.1"]
+classifiers = [
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+]
+
+[project.optional-dependencies]
+web = ["playwright>=1.48"]
+markdown = ["Markdown>=3.5", "playwright>=1.48"]
+
+[project.scripts]
+damedashi = "damedashi.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+damedashi = ["web/*"]
