@@ -3,3 +3,4 @@ build==1.*
 pip-audit==2.10.1
 setuptools>=84.1
 wheel
+cyclonedx-bom==9.0.2

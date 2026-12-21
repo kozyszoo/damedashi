@@ -12,6 +12,10 @@ Please do not open a public issue for a vulnerability. Use GitHub's **Private vu
 - 対象: 最新の版の `damedashi` パッケージ（サーバー、撮影、学習）
 - 対象外: 「分かっている限界」として [README](README.md#分かっている限界) と [脅威モデル](docs/threat-model.md) に書いたもの。利用者が自分で用意するリバースプロキシの設定
 
+## 配布物の署名
+
+GitHub の Releases に置くファイルには Sigstore の署名と SBOM を付けます。署名の確かめ方は [docs/release.md](docs/release.md) にあります。署名が一致しないファイルを見つけた場合も、上の窓口から連絡してください。
+
 ## 対応する版
 
 v0.x のあいだは、最新の版だけを直します。

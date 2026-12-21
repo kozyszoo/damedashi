@@ -45,6 +45,8 @@ damedashi learn record <回のフォルダ> res.json
 
 対応 OS は macOS と Linux です（Windows は対象外）。Python 3.11 以上が必要です。
 
+配布物（GitHub の Releases に置くファイル）には Sigstore の署名と SBOM（部品表）を付けます。確かめ方は [docs/release.md](docs/release.md) にあります。
+
 脆弱性の報告は [SECURITY.md](SECURITY.md)、何を守り何を守らないかは [docs/threat-model.md](docs/threat-model.md)、手伝い方は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
 
 License: Apache-2.0

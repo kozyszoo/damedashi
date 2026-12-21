@@ -1,5 +1,8 @@
 """Build exactly one wheel and one sdist without network access to unpinned tools, and fail unless each holds exactly the
-expected files: no data, settings, images, links or history. Run after installing requirements-tools.txt."""
+expected files: no data, settings, images, links or history. Run after installing requirements-tools.txt.
+With --keep DIR the checked files are copied into DIR, so a release ships the very bytes that were checked."""
+import argparse
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -24,6 +27,12 @@ def check(found, want, label):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--keep", type=Path, help="empty or missing folder to copy the checked wheel and sdist into")
+    args = ap.parse_args()
+    if args.keep and args.keep.exists() and any(args.keep.iterdir()):
+        print(f"{args.keep} is not empty")
+        return 1
     root = Path(__file__).resolve().parent.parent
     problems = []
     with tempfile.TemporaryDirectory() as d:
@@ -40,9 +49,13 @@ def main():
             members = t.getmembers()
             problems += [f"sdist: not a regular file {m.name}" for m in members if not (m.isfile() or m.isdir())]
             problems += check(["/".join(m.name.split("/")[1:]) for m in members if m.isfile()], SDIST, "sdist")
-    if problems:
-        print("\n".join(problems))
-        return 1
+        if problems:
+            print("\n".join(problems))
+            return 1
+        if args.keep:
+            args.keep.mkdir(parents=True, exist_ok=True)
+            for f in (wheels[0], sdists[0]):
+                shutil.copy2(f, args.keep / f.name)
     print("distribution ok")
     return 0
 

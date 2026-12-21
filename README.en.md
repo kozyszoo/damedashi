@@ -45,6 +45,8 @@ When you capture a file, the images and notes go to `reviews/` next to it. If th
 
 macOS and Linux (no Windows). Python 3.11 or later.
 
+Release files on GitHub Releases come with Sigstore signatures and a CycloneDX SBOM. How to verify them: [docs/release.md](docs/release.md) (in Japanese; the commands are the same).
+
 Report vulnerabilities as described in [SECURITY.md](SECURITY.md). What is and is not protected: [docs/threat-model.md](docs/threat-model.md). How to help: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 License: Apache-2.0
