@@ -211,9 +211,10 @@ def done(rid):
 def doctor():
     import importlib.util
     checks = [("Pillow (images)", importlib.util.find_spec("PIL") is not None),
-              ("playwright (web pages, Markdown)", importlib.util.find_spec("playwright") is not None),
+              ("playwright (web pages, Markdown; the browser itself: playwright install chromium)", importlib.util.find_spec("playwright") is not None),
               ("Markdown (Markdown files)", importlib.util.find_spec("markdown") is not None),
-              ("pdftoppm / pdftotext (PDF; Poppler)", bool(shutil.which("pdftoppm"))),
+              ("pdftoppm (PDF pages; Poppler)", bool(shutil.which("pdftoppm"))),
+              ("pdftotext (PDF text; Poppler)", bool(shutil.which("pdftotext"))),
               ("soffice (Office files; LibreOffice)", bool(shutil.which("soffice"))),
               ("adb (Android)", bool(shutil.which("adb"))),
               ("xcrun (iOS simulator)", bool(shutil.which("xcrun"))),

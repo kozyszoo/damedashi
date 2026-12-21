@@ -3,26 +3,38 @@
 Draw boxes, arrows and notes on slides, PDFs, web pages and app screens, and hand the feedback to your AI coding agent with its location attached.
 Each note carries what is under it: the text and shapes of a slide, the CSS selector of a web element, or the Android view.
 
-The name is Japanese: *dame-dashi* means "pointing out what is wrong". The tool is made for Japanese users first. Set `DAMEDASHI_LANG=en` for English output (review.md, the request list and server messages). The annotation screen and CLI messages are Japanese in v0.1; English follows in v0.2.
+The name is Japanese: *dame-dashi* means "pointing out what is wrong". The tool is made for Japanese users first. Set `DAMEDASHI_LANG=en` for English output (review.md, the request list and server messages). The annotation screen and CLI messages are Japanese only in v0.1.
 
-Status: in preparation (v0.1 under development). Nothing is released yet.
+Status: v0.1, the first release. It is not on PyPI yet; install it from [GitHub Releases](https://github.com/kozyszoo/damedashi/releases).
 
 ## What it does
 
 - Capture: pptx, PDF, Office documents, Markdown, images, web pages (including your local dev server), Mac windows, Android, iOS Simulator
 - Annotate: in the browser, with boxes, arrows, text and whole-page notes. Works on a phone
-- Hand over: `out/review.md` (the list your agent reads), `out/review.json` ([schema](docs/review-schema.md)), and images with the marks drawn plus one crop per note
+- Hand over: `out/review.md` (the list your agent reads), `out/review.json` ([schema](docs/review-schema.md)), and images with the marks drawn plus a crop for each note placed on the image
 - Learn: record how each note was handled, and repeated feedback becomes fix rules (a SKILL.md your agent can read)
 
-## Usage (planned)
+## Install
+
+Download `damedashi-0.1.0-py3-none-any.whl` and the other files for the same release from Releases. Verify the signatures as described in [docs/release.md](docs/release.md) before installing.
 
 ```sh
-pipx install "damedashi[web]"
+python3 -m venv ~/.venv-damedashi
+~/.venv-damedashi/bin/pip install "./damedashi-0.1.0-py3-none-any.whl[web,markdown]"
+~/.venv-damedashi/bin/playwright install chromium     # the browser used to capture web pages and Markdown
+export PATH="$HOME/.venv-damedashi/bin:$PATH"
+```
+
+## Usage
+
+```sh
 damedashi doctor                     # check what capturing needs (LibreOffice for Office files, Poppler for PDF)
 damedashi request slides.pptx        # capture, and print a sign-in link to the annotation screen (one use, 10 minutes)
 damedashi receive <id> --wait        # when submitted, print where out/review.md is
 damedashi learn template <round dir> > res.json
-# fill in, for each note, done (what you did) and either rule or oneoff (why it was a one-off)
+# for each note, fill in done (what you did) and either rule or oneoff, then record
+#   a new rule: "rule": {"new": "Left-align headings"}   an existing rule: "rule": "R001"
+#   a one-off: "oneoff": "why it applies only here" (not allowed for notes marked to keep in future)
 damedashi learn record <round dir> res.json
 ```
 
@@ -41,7 +53,7 @@ When you capture a file, the images and notes go to `reviews/` next to it. If th
 - After damedashi checks a redirect chain, the browser follows it again. If the server answers differently the second time, that is noticed only after connecting, and the capture is discarded.
 - The sign-in cookie is not separated by port, so other services on the same 127.0.0.1 may receive it.
 - A local HTML page can read the web assets (html, css, js, images, fonts, video) in its own folder. Hidden files and other file types (.md, .json, .env ...) are not served. Keep files you do not want exposed out of that folder.
-- When a note from the previous round is reopened, it keeps the previous image's coordinates. If the image size changed, redraw it (v0.2 converts coordinates).
+- When a note from the previous round is reopened, it keeps the previous image's coordinates. If the image size changed, redraw it.
 
 macOS and Linux (no Windows). Python 3.11 or later.
 

@@ -5,7 +5,7 @@
 
 English: [README.en.md](README.en.md)
 
-状態: 準備中（v0.1 の開発中）。まだ公開物はありません。
+状態: v0.1（初回リリース）。PyPI にはまだ公開していないため、GitHub の [Releases](https://github.com/kozyszoo/damedashi/releases) からインストールします。
 
 ## 何ができるか
 
@@ -14,15 +14,27 @@ English: [README.en.md](README.en.md)
 - 渡す: `out/review.md`（エージェントが読む指摘の一覧）と `out/review.json`（[スキーマ](docs/review-schema.md)）、印を描いた画像と切り抜き
 - 覚える: 指摘への対応を記録すると、繰り返し言われたことが「直し方の決まり」（SKILL.md）になります
 
-## 使い方（予定）
+## インストール
+
+Releases から `damedashi-0.1.0-py3-none-any.whl` と、同じリリースのほかのファイルをダウンロードします。[docs/release.md](docs/release.md) の手順で署名を検証してからインストールしてください。
 
 ```sh
-pipx install "damedashi[web]"
+python3 -m venv ~/.venv-damedashi
+~/.venv-damedashi/bin/pip install "./damedashi-0.1.0-py3-none-any.whl[web,markdown]"
+~/.venv-damedashi/bin/playwright install chromium     # Web ページと Markdown を撮るときに使うブラウザ
+export PATH="$HOME/.venv-damedashi/bin:$PATH"
+```
+
+## 使い方
+
+```sh
 damedashi doctor                     # 撮るのに要るもの（Office 文書は LibreOffice、PDF は Poppler）がそろっているかを見る
 damedashi request slides.pptx        # 撮って、赤入れの画面へのリンクを出す（1回だけ・10分有効）
 damedashi receive <id> --wait        # 送信されたら out/review.md の場所を出す
 damedashi learn template <回のフォルダ> > res.json
-# res.json の各指摘に done（何をしたか）と、rule（決まり）か oneoff（一度きりの理由）を書いてから
+# res.json の各指摘に done（何をしたか）を書き、rule か oneoff のどちらかを埋めてから記録する
+#   新しい決まり: "rule": {"new": "見出しは左揃えにする"}　既にある決まり: "rule": "R001"
+#   一度きり: "oneoff": "この資料だけの事情"（「今後も守る」が付いた指摘には使えない）
 damedashi learn record <回のフォルダ> res.json
 ```
 
@@ -41,7 +53,7 @@ damedashi learn record <回のフォルダ> res.json
 - リダイレクトは、damedashi が先にたどって確かめたあと、ブラウザがもう一度たどります。2回目に別の先へ転送された場合は、接続のあとで分かるので、その撮影を捨てます。
 - サインインのクッキーはポートで分かれません。同じ 127.0.0.1 で動く別のサービスにも送られることがあります。
 - ローカルの HTML を撮るとき、そのページからは同じフォルダの中の Web の素材（html・css・js・画像・フォント・動画）が読めます。隠しファイルと、それ以外の種類のファイル（.md・.json・.env など）は読めません。見せたくないファイルは、撮るページと別のフォルダに置いてください。
-- 前の回の指摘を「まだ」にして開き直すとき、位置は前の回の画像の座標をそのまま使います。画像の大きさが変わった回では位置がずれるので、描き直してください（v0.2 で座標を変換します）。
+- 前の回の指摘を「まだ」にして開き直すとき、位置は前の回の画像の座標をそのまま使います。画像の大きさが変わった回では位置がずれるので、描き直してください。
 
 対応 OS は macOS と Linux です（Windows は対象外）。Python 3.11 以上が必要です。
 
