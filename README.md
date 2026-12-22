@@ -5,7 +5,7 @@
 
 English: [README.en.md](README.en.md)
 
-![Web ページのボタンを四角で囲んでコメントを書くと、要素のセレクタ付きで review.md に入り、AI エージェントが直したあと、次の回で直ったかを確認する様子](docs/assets/demo.gif)
+![Web ページのボタンを四角で囲んでコメントを書くと、要素の CSS セレクタ付きで review.md に入り、AI エージェントが直したあと、撮り直した画面で直ったかを確認する様子](docs/assets/demo.gif)
 
 状態: v0.1（初回リリース）。PyPI にはまだ公開していないため、GitHub の [Releases](https://github.com/kozyszoo/damedashi/releases) からインストールします。
 
