@@ -3,6 +3,8 @@
 Draw boxes, arrows and notes on slides, PDFs, web pages and app screens, and hand the feedback to your AI coding agent with its location attached.
 Each note carries what is under it: the text and shapes of a slide, the CSS selector of a web element, or the Android view.
 
+![Drawing a box around a button on a web page and adding a comment: review.md records the element's CSS selector, an AI agent fixes the page, and the next round checks the fix (screens in Japanese)](docs/assets/demo.gif)
+
 The name is Japanese: *dame-dashi* means "pointing out what is wrong". The tool is made for Japanese users first. Set `DAMEDASHI_LANG=en` for English output (review.md, the request list and server messages). The annotation screen and CLI messages are Japanese only in v0.1.
 
 Status: v0.1, the first release. It is not on PyPI yet; install it from [GitHub Releases](https://github.com/kozyszoo/damedashi/releases).
