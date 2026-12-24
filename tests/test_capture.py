@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from damedashi import capture
+from damedashi import capture, review
 
 
 def browser_ok():
@@ -88,6 +88,95 @@ class Browser(unittest.TestCase):
         texts = " ".join(s["text"] for s in pages.shapes[1])
         self.assertNotIn("SECRET", texts)
         self.assertTrue(all(s["part"].startswith("file://") for s in pages.shapes[1]), "elements are recorded under the file path")
+
+    def page(self, body, script="", viewport=(1200, 600)):
+        """Open a page with this body and return it (closed at the end of the test)."""
+        from playwright.sync_api import sync_playwright
+        p = sync_playwright().start()
+        self.addCleanup(p.stop)
+        browser = p.chromium.launch(channel=capture.CHANNEL)
+        self.addCleanup(browser.close)
+        pg = browser.new_page(viewport={"width": viewport[0], "height": viewport[1]})
+        pg.set_content(f"<!doctype html><body>{body}</body>")
+        if script:
+            pg.evaluate(script)
+        return pg
+
+    def assert_each_found(self, pg, els, expected):
+        """Every expected element is recorded, and its selector leads back to that very element and nothing else."""
+        wrong = pg.evaluate("""([sels, expected]) => {
+            const hit = sels.map(s => [...document.querySelectorAll(s)]);
+            const bad = sels.filter((s, i) => hit[i].length !== 1);
+            const got = hit.flat(), want = [...document.querySelectorAll(expected)];
+            return [bad, got.length - new Set(got).size, want.filter(e => !got.includes(e)).map(e => e.outerHTML),
+                    got.filter(e => !want.includes(e)).map(e => e.outerHTML)]; }""", [[e["sel"] for e in els], expected])
+        self.assertEqual(wrong, [[], 0, [], []])
+
+    def test_form_fields_named_like_properties(self):
+        names = ("id", "children", "parentElement", "getAttribute", "localName", "classList", "matches")
+        fields = "".join(f'<input name="{n}">' for n in names)
+        pg = self.page(f'<form style="background:#eee;padding:9px">{fields}<p>x</p></form><form id="empty">{fields}</form>')
+        els = pg.evaluate(capture.ELEMENTS_JS)
+        self.assert_each_found(pg, els, "input, p, form")
+
+    def test_same_tag_in_two_namespaces(self):
+        pg = self.page("<div></div>", """() => { const d = document.querySelector('div');
+            for (const ns of ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/1999/xhtml']) {
+              const a = document.createElementNS(ns, 'a'); a.textContent = 'text'; a.setAttribute('style', 'display:block'); d.append(a); } }""")
+        self.assert_each_found(pg, pg.evaluate(capture.ELEMENTS_JS), "a:nth-child(n+2)")      # an SVG <a> outside <svg> has no box
+
+    def test_each_selector_matches_only_its_element(self):
+        card = '<section data-testid="card" style="padding:9px"><h3>Name</h3><button>Buy</button></section>'
+        deep = "<div><div><div><div><div><p>deep</p></div></div></div></div></div>"
+        pg = self.page(
+            f'<div class="list">{card * 3}</div><div>{deep}{deep}</div>'
+            '<p id="same">one</p><div><p id="same">two</p></div><p id="only">three</p>'
+            '<p id="q">quoted</p><p data-testid="buy">four</p><svg width="20" height="20"><linearGradient></linearGradient></svg>',
+            r"""() => document.querySelector('#q').setAttribute('data-testid', 'a"b\\c\nd')""")
+        els = pg.evaluate(capture.ELEMENTS_JS)
+        self.assert_each_found(pg, els, "h3, button, p, section, svg")
+        sels = [e["sel"] for e in els]
+        self.assertEqual(len(set(sels)), len(sels))
+        self.assertIn("#only", sels)
+        self.assertIn('[data-testid="buy"]', sels)
+        self.assertIn('section[data-testid="card"]:nth-of-type(2)', sels, "a repeated data-testid is kept as a hint")
+
+    def test_odd_testid_without_id(self):
+        pg = self.page("<p>x</p>", r"""() => document.querySelector('p').setAttribute('data-testid', 'a"b\\c\nd')""")
+        sel = pg.evaluate(capture.ELEMENTS_JS)[0]["sel"]
+        self.assertIn("data-testid", sel)
+        self.assertEqual(pg.evaluate("s => document.querySelectorAll(s).length", sel), 1)
+
+    def test_note_on_card_padding_finds_the_card(self):
+        card = '<div class="card"><h3>Name</h3><button>Buy</button></div>'
+        (self.dir / "shop.html").write_text(
+            "<!doctype html><style>body{margin:0}.menu{display:flex;gap:20px;padding:40px}"
+            ".card{width:300px;height:260px;border:1px solid #ccc;padding:20px;box-sizing:border-box}"
+            "h3{margin:0;height:30px}button{display:block;width:120px;height:40px}</style>"
+            f'<div class="menu">{card * 3}</div>')
+        pages = capture.Pages(self.dir / "p")
+        capture.add_source(pages, str(self.dir / "shop.html"), ("desktop",), None)
+        shapes, (w, h) = pages.shapes[1], (1440, 900)
+        first = lambda x1, y1, x2, y2: review.hits(shapes, [x1 / w, y1 / h, x2 / w, y2 / h], 3)[0]["shape_id"]
+        middle = "div.card:nth-of-type(2)"
+        self.assertEqual(first(370, 150, 650, 290), middle, "the empty lower half of the middle card")
+        self.assertEqual(first(375, 85, 510, 135), middle + " > button")
+        self.assertEqual(first(375, 55, 645, 95), middle + " > h3")
+        self.assertNotIn("div.menu", [s["shape_id"] for s in shapes], "a wrapper with nothing painted is not recorded")
+
+    def test_painted_boxes(self):
+        styles = {"bg": "background:#eee", "yellow": "background:#ff0", "image": "background-image:linear-gradient(red,blue)", "shadow": "box-shadow:0 0 4px #000",
+                  "line": "border-bottom:1px solid #000", "none": "", "clear": "background:transparent",
+                  "clear2": "background:color(srgb 1 0 0 / 0)", "ghost": "border:1px solid transparent",
+                  "noshadow": "box-shadow:0 0 0 0 transparent, 0 0 4px rgb(0 0 0 / 0)"}
+        pg = self.page("".join(f'<div class="{k}" style="height:20px;{v}"></div>' for k, v in styles.items()))
+        self.assertEqual([e["sel"].split(":")[0] for e in pg.evaluate(capture.ELEMENTS_JS)], ["div.bg", "div.yellow", "div.image", "div.shadow", "div.line"])
+
+    def test_painted_boxes_do_not_push_out_text(self):
+        pg = self.page('<div style="background:#eee;height:5px"></div>' * 1600 + "<p>text</p>" * 1450)
+        els = pg.evaluate(capture.ELEMENTS_JS)
+        self.assertEqual(len(els), 1500)
+        self.assertEqual(sum(e["tag"] == "p" for e in els), 1450)
 
 
 if __name__ == "__main__":
