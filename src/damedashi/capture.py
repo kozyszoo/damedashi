@@ -286,32 +286,68 @@ def label_font(size):
     return ImageFont.load_default(size=size)
 
 ELEMENTS_JS = r"""() => {
+  // a form field named "id" or "children" hides that property of its form, so read through the prototypes
+  const read = (proto, key) => { const get = Object.getOwnPropertyDescriptor(proto, key).get; return e => get.call(e); };
+  const parentOf = read(Node.prototype, 'parentElement'), childrenOf = read(Element.prototype, 'children');
+  const nameOf = read(Element.prototype, 'localName'), spaceOf = read(Element.prototype, 'namespaceURI');
+  const classesOf = read(Element.prototype, 'classList');
+  const attr = (e, key) => Element.prototype.getAttribute.call(e, key) || '';
+  const found = new Map();      // selector -> the only element it matches, or null
+  const only = (s, e) => {
+    if (!found.has(s)) { const all = document.querySelectorAll(s); found.set(s, all.length === 1 ? all[0] : null); }
+    return found.get(s) === e;
+  };
+  const places = new Map();     // element -> its position among its siblings, worked out once per parent
+  const place = n => {
+    if (!places.has(n)) {
+      const all = [...childrenOf(parentOf(n))], groups = new Map();
+      for (const c of all) {
+        if (!groups.has(nameOf(c))) groups.set(nameOf(c), []);
+        groups.get(nameOf(c)).push(c);
+      }
+      const order = new Map(all.map((c, i) => [c, i + 1]));
+      for (const g of groups.values()) {
+        const mixed = g.some(c => spaceOf(c) !== spaceOf(g[0]));      // :nth-of-type() counts SVG and HTML elements apart
+        g.forEach((c, i) => places.set(c, g.length === 1 ? '' : mixed ? `:nth-child(${order.get(c)})` : `:nth-of-type(${i + 1})`));
+      }
+    }
+    return places.get(n);
+  };
+  // climb from the element and stop as soon as the selector matches that element and nothing else
   const sel = e => {
     const parts = [];
-    for (let n = e; n && n.nodeType === 1 && n !== document.body && parts.length < 4; n = n.parentElement) {
-      const t = n.getAttribute('data-testid');
-      if (n.id) { parts.unshift('#' + CSS.escape(n.id)); break; }
-      if (t) { parts.unshift(`[data-testid="${t}"]`); break; }
-      let s = n.tagName.toLowerCase() + [...n.classList].slice(0, 2).map(c => '.' + CSS.escape(c)).join('');
-      const same = n.parentElement ? [...n.parentElement.children].filter(c => c.tagName === n.tagName) : [];
-      if (same.length > 1) s += `:nth-of-type(${same.indexOf(n) + 1})`;
-      parts.unshift(s);
+    for (let n = e; n && n !== document.documentElement; n = parentOf(n)) {
+      const id = attr(n, 'id') && '#' + CSS.escape(attr(n, 'id'));
+      const testid = attr(n, 'data-testid') && `[data-testid="${CSS.escape(attr(n, 'data-testid'))}"]`;
+      const own = [id, testid].find(s => s && only(s, n));
+      // a repeated id or data-testid stays as a hint, but does not end the climb
+      parts.unshift(own || CSS.escape(nameOf(n)) +
+        (id || testid || [...classesOf(n)].slice(0, 2).map(c => '.' + CSS.escape(c)).join('')) + place(n));
+      if (only(parts.join(' > '), e)) break;
     }
-    return parts.join(' > ') || 'body';
+    return parts.join(' > ');
   };
-  const out = [];
+  const visible = color => !/^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
+  // a box a person can see (a card, a banner) even though it has no text of its own
+  const painted = st => visible(st.backgroundColor) || st.backgroundImage !== 'none' || (st.boxShadow.match(/[a-z]+\([^)]*\)/g) || []).some(visible) ||
+    ['Top', 'Right', 'Bottom', 'Left'].some(k => parseFloat(st[`border${k}Width`]) > 0 && visible(st[`border${k}Color`]));
+  const LIMIT = 1500, main = [], boxes = [];
   for (const e of document.body.querySelectorAll('*')) {
     const r = e.getBoundingClientRect(), st = getComputedStyle(e);
     if (r.width < 4 || r.height < 4 || st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
     const own = [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
-    const control = e.matches('a,button,input,select,textarea,img,svg,video,canvas,table,[role=button],h1,h2,h3');
-    if (!own && !control && !e.id && !e.dataset.testid) continue;
+    const control = Element.prototype.matches.call(e, 'a,button,input,select,textarea,img,svg,video,canvas,table,[role=button],h1,h2,h3');
+    const known = own || control || attr(e, 'id') || attr(e, 'data-testid');
+    if (!known && (boxes.length >= LIMIT || !painted(st))) continue;
     if (r.width * r.height > innerWidth * innerHeight * 0.4) continue;
-    const text = (e.innerText || e.getAttribute('aria-label') || e.getAttribute('alt') || e.getAttribute('placeholder') || '').trim().slice(0, 120);
-    out.push({sel: sel(e), tag: e.tagName.toLowerCase(), text, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height});
-    if (out.length >= 1500) break;
+    (known ? main : boxes).push([e, r]);
+    if (main.length >= LIMIT) break;
   }
-  return out;
+  // painted boxes only use the room that is left, so they never push out text and controls
+  return [...main, ...boxes].slice(0, LIMIT).map(([e, r]) => {
+    const text = (e.innerText || attr(e, 'aria-label') || attr(e, 'alt') || attr(e, 'placeholder')).trim().slice(0, 120);
+    return {sel: sel(e), tag: nameOf(e).toLowerCase(), text, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height};
+  });
 }"""
 
 
