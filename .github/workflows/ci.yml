@@ -26,7 +26,9 @@ jobs:
       - run: python -m pip install --no-deps --no-build-isolation -e .
       - run: python -m playwright install --with-deps chromium
       - run: python -m unittest discover -s tests -v
-      - run: python -m pip_audit --strict --require-hashes -r requirements-ci.txt
+      # CVE-2026-137940: a crash in Pillow's ImageMath, which damedashi does not use. No fixed release as of 2026-12-25.
+      # Remove the --ignore-vuln once a fixed Pillow is out, and raise the version in requirements-ci.txt.
+      - run: python -m pip_audit --strict --require-hashes -r requirements-ci.txt --ignore-vuln CVE-2026-137940
       - run: python -m pip_audit --strict --require-hashes -r requirements-tools.txt
       - run: python -m pip_audit --strict --require-hashes -r requirements-sign.txt
       - run: python scripts/check_dist.py
