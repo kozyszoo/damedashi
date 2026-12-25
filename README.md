@@ -1,66 +1,145 @@
 # damedashi（ダメ出し）
 
-スライド・PDF・Web ページ・アプリの画面に、四角・矢印・文字で赤入れ（ダメ出し）すると、場所つきの指摘として AI コーディングエージェントに渡せる道具です。
-指摘には、その場所にある文字や要素（スライドの図形、Web の要素のセレクタ、Android の部品）が付きます。
+[English](README.en.md)
 
-English: [README.en.md](README.en.md)
+スライドや Web ページのスクリーンショットに赤入れし、AI コーディングエージェントが読める指摘として出力する CLI ツールです。
 
-![Web ページのボタンを四角で囲んでコメントを書くと、要素の CSS セレクタ付きで review.md に入り、AI エージェントが直したあと、撮り直した画面で直ったかを確認する様子](docs/assets/demo.gif)
+![Web ページのボタンを四角で囲んでコメントを書き、AI エージェントが修正した画面を再度確認する様子](docs/assets/demo.gif)
 
-状態: v0.1（初回リリース）。PyPI にはまだ公開していないため、GitHub の [Releases](https://github.com/kozyszoo/damedashi/releases) からインストールします。
+画像上の位置を指定した指摘には、座標と、取得できる場合はその位置にある要素の情報が付きます。Web ページなら CSS セレクタ、PowerPoint なら図形とテキスト、Android アプリなら UI 要素です。エージェントは、この情報をもとに修正箇所を特定できます。
 
-## 何ができるか
+## 特徴
 
-- 撮る: pptx・PDF・Word などの Office 文書・Markdown・画像・Web ページ（ローカルの dev サーバーを含む）・Mac のウィンドウ・Android・iOS シミュレーター
-- 赤入れする: ブラウザ上で、四角・矢印・文字による赤入れやページ全体への指摘ができます。スマホでも使えます
-- 渡す: `out/review.md`（エージェントが読む指摘の一覧）と `out/review.json`（[スキーマ](docs/review-schema.md)）、印を描いた画像と切り抜き
-- 覚える: 指摘への対応を記録すると、繰り返し言われたことが「直し方の決まり」（SKILL.md）になります
+- PowerPoint や Word などの Office 文書、PDF、Markdown、画像、Web ページ、macOS のウィンドウ、Android、iOS シミュレーターの画面に対応
+- ブラウザ上で、四角・矢印・テキストによる赤入れが可能
+- 指摘を Markdown と JSON で出力
+- 次回以降のレビューで、前回の指摘が修正されたかを確認
+- 指摘から得たルールを、エージェント向けの `SKILL.md` として蓄積
+
+## 動作環境
+
+- macOS または Linux
+- Python 3.11 以上
+
+撮影する対象に応じて、次のツールが必要です。
+
+| 対象 | 必要なツール |
+|---|---|
+| PDF、Markdown | [Poppler](https://poppler.freedesktop.org/) |
+| Office 文書（PowerPoint を含む） | [LibreOffice](https://www.libreoffice.org/)、Poppler |
+| macOS のウィンドウ | `pyobjc-framework-Quartz` |
+| Android | `adb` |
+| iOS シミュレーター | Xcode |
 
 ## インストール
 
-Releases から `damedashi-0.1.0-py3-none-any.whl` と、同じリリースのほかのファイルをダウンロードします。[docs/release.md](docs/release.md) の手順で署名を検証してからインストールしてください。
-
 ```sh
 python3 -m venv ~/.venv-damedashi
-~/.venv-damedashi/bin/pip install "./damedashi-0.1.0-py3-none-any.whl[web,markdown]"
-~/.venv-damedashi/bin/playwright install chromium     # Web ページと Markdown を撮るときに使うブラウザ
-export PATH="$HOME/.venv-damedashi/bin:$PATH"
+source ~/.venv-damedashi/bin/activate
+pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi.git"
+playwright install chromium
 ```
+
+`playwright install chromium` は、Web ページと Markdown の撮影に使うブラウザをインストールします。必要なツールがそろっているかは `damedashi doctor` で確認できます。
+
+[Releases](https://github.com/kozyszoo/damedashi/releases) の wheel を使う場合は、[署名の検証手順](docs/release.md#確かめ方)を参照してください。
 
 ## 使い方
 
+### 1. レビューを開始する
+
 ```sh
-damedashi doctor                     # 撮るのに要るもの（Office 文書は LibreOffice、PDF は Poppler）がそろっているかを見る
-damedashi request slides.pptx        # 撮って、赤入れの画面へのリンクを出す（1回だけ・10分有効）
-damedashi receive <id> --wait        # 送信されたら out/review.md の場所を出す
-damedashi learn template <回のフォルダ> > res.json
-# res.json の各指摘に done（何をしたか）を書き、rule か oneoff のどちらかを埋めてから記録する
-#   新しい決まり: "rule": {"new": "見出しは左揃えにする"}　既にある決まり: "rule": "R001"
-#   一度きり: "oneoff": "この資料だけの事情"（「今後も守る」が付いた指摘には使えない）
-damedashi learn record <回のフォルダ> res.json
+damedashi request slides.pptx
 ```
 
-ファイルを撮ると、撮った画像と指摘は元のファイルの隣の `reviews/` に入ります。元のファイルが共有フォルダや同期フォルダにあるときは、`--out <フォルダ>` で別の場所を指定してください。
+スクリーンショットを撮影し、赤入れ画面の URL を出力します。URL をブラウザで開き、指摘を書き込んで送信してください。
 
-## 安全のための決まり
+> [!WARNING]
+> URL にはサインイン用のコードが含まれます。ログやチャットに貼り付けたり、他の人に共有したりしないでください。
 
-- サーバーは 127.0.0.1 のみで待ち受けます。別の端末から使うときは、自分でリバースプロキシを用意して `DAMEDASHI_PUBLIC_URL` を設定してください。
-- リンクに付くコードは、1回だけ・10分のあいだ使えるサインイン用の秘密です。開くとブラウザに HttpOnly のクッキーが入り、URL からコードが消えます。最初に開いた人が30日間のセッションを得て、自分の依頼をすべて見られるので、リンクは人に渡さず、ログやチャットに貼らないでください。全部のセッションと未使用のコードは `damedashi logout --all` で消せます。
-- Web ページを撮るとき、プライベートなアドレス（社内・ループバック・クラウドのメタデータ）へのアクセスは、接続前に遮断します。自分の dev サーバー（例 `http://localhost:3000`）を撮るときは `--allow-local` を付けます。許すのは渡した URL のホストとポートだけで、クラウドのメタデータのアドレスは付けても許しません。リダイレクトも、たどる先を1段ずつ接続前に確認する仕組みです。
-- 赤入れの画面から受け取るのは座標と文字だけです。画像はサーバー側で元の画像に描き直します。
+ローカルの開発サーバーを撮影する場合は、`--allow-local` を付けます。
 
-### 分かっている限界
+```sh
+damedashi request http://localhost:3000 --allow-local
+```
 
-- Web を撮るとき、名前解決の結果をブラウザの接続先に固定していません。DNS の答えが途中で変わる攻撃（DNS リバインディング）は完全には防げません。
-- リダイレクトは、damedashi が先にたどって確かめたあと、ブラウザがもう一度たどります。2回目に別の先へ転送された場合は、接続のあとで分かるので、その撮影を捨てます。
-- サインインのクッキーはポートで分かれません。同じ 127.0.0.1 で動く別のサービスにも送られることがあります。
-- ローカルの HTML を撮るとき、そのページからは同じフォルダの中の Web の素材（html・css・js・画像・フォント・動画）が読めます。隠しファイルと、それ以外の種類のファイル（.md・.json・.env など）は読めません。見せたくないファイルは、撮るページと別のフォルダに置いてください。
-- 前の回の指摘を「まだ」にして開き直すとき、位置は前の回の画像の座標をそのまま使います。画像の大きさが変わった回では位置がずれるので、描き直してください。
+### 2. 指摘を受け取る
 
-対応 OS は macOS と Linux です（Windows は対象外）。Python 3.11 以上が必要です。
+`request` が出力した `id` を指定します。
 
-配布物（GitHub の Releases に置くファイル）には Sigstore の署名と SBOM（部品表）を付けます。確かめ方は [docs/release.md](docs/release.md) にあります。
+```sh
+damedashi receive <id> --wait
+```
 
-脆弱性の報告は [SECURITY.md](SECURITY.md)、何を守り何を守らないかは [docs/threat-model.md](docs/threat-model.md)、手伝い方は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+送信が完了すると、`review.md` のパスが出力されます。このファイルを AI エージェントに渡して修正を依頼します。
 
-License: Apache-2.0
+```markdown
+## #1（1ページ・四角・配色・読みやすさ・必須）
+- コメント: ボタンの色が薄く、押せることがわかりにくい
+- 位置(px): (42, 253) → (268, 359)
+- 要素: id=button.reserve-button name=button (index.html [desktop]) 席を予約する
+```
+
+上の例は一部を省略しています。同じフォルダには、JSON 形式の `review.json`（[スキーマ](docs/review-schema.md)）と、指摘箇所を描き込んだ画像も出力されます。
+
+前回の指摘を未修正として再度開くと、前回の座標がそのまま使われます。画像のサイズが変わった場合は描き直してください。
+
+ファイルを撮影した場合、出力先は元のファイルと同じ階層の `reviews/` です。元のファイルが共有フォルダや同期フォルダにある場合は、`request` の `--out <dir>` で別の保存先を指定してください。
+
+### 3. 対応内容を記録する
+
+`receive` が出力した `round_dir` を指定して、記録用のテンプレートを作成します。
+
+```sh
+damedashi learn template <round_dir> > res.json
+```
+
+各指摘の `done` に対応内容を書き、今後も適用するルールは `rule` に、今回だけの対応は `oneoff` にその理由を書きます。赤入れ画面で「今後も守る」を選んだ指摘には、`rule` が必要です。
+
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "action": "fixed",
+      "done": "ボタンの背景色を濃くした",
+      "rule": { "new": "ボタンは背景との明度差を確保する" }
+    }
+  ],
+  "overall_rules": []
+}
+```
+
+既存のルールに該当する場合は、`"rule": "R001"` のように ID を指定します。記入後、次のコマンドで記録します。
+
+```sh
+damedashi learn record <round_dir> res.json
+```
+
+ルールは、スライド・文書・画面の種類ごとに `SKILL.md` へ出力されます。2 回以上のレビューで適用したルールと、「今後も守る」を選んだルールは「確定」、それ以外は「候補」に分類されます。
+
+ルールを残さずに完了する場合は、代わりに `damedashi done <id>` を実行します。その他のコマンドは `damedashi --help` で確認できます。
+
+## 設定
+
+| 環境変数 | 説明 |
+|---|---|
+| `DAMEDASHI_LANG` | 出力の言語。`ja`（デフォルト）または `en` |
+| `DAMEDASHI_PORT` | サーバーのポート番号。デフォルトは `4331` |
+| `DAMEDASHI_HOME` | データの保存先。デフォルトは `$XDG_DATA_HOME/damedashi`、`XDG_DATA_HOME` が未設定の場合は `~/.local/share/damedashi` |
+| `DAMEDASHI_RULES_DIR` | ルール（`SKILL.md`）の保存先。デフォルトは `DAMEDASHI_HOME` の `rules/` |
+| `DAMEDASHI_PUBLIC_URL` | リバースプロキシ経由で別の端末から使う場合の公開 URL |
+
+## セキュリティ
+
+サーバーは `127.0.0.1` でのみ待ち受けます。Web ページの撮影時には、プライベートアドレスへのアクセスをデフォルトで遮断します。
+
+サインインの仕組みと既知の制限は[セキュリティに関する注意事項](docs/security.md)、想定する脅威は[脅威モデル](docs/threat-model.md)を参照してください。脆弱性を見つけた場合は、[SECURITY.md](SECURITY.md) の手順で報告してください。
+
+## コントリビューション
+
+Issue と Pull Request を受け付けています。開発環境の構築方法は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+
+## ライセンス
+
+[Apache License 2.0](LICENSE)

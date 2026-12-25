@@ -1,0 +1,23 @@
+# Security notes
+
+[日本語](security.md)
+
+## Server and sign-in
+
+- The server listens on `127.0.0.1` only. To use it from another device, set up your own reverse proxy and set `DAMEDASHI_PUBLIC_URL`.
+- The code in the annotation URL works once and expires after 10 minutes. Opening the URL sets an HttpOnly cookie and removes the code from the address.
+- Whoever opens the URL first gets a 30-day session that can see all of your review requests. Do not share the URL or paste it into logs or chats.
+- `damedashi logout --all` invalidates every session and unused code.
+- The annotation screen sends review data, such as coordinates, comments and categories, to the server. Drafts are saved automatically. Notes are drawn onto the images on the server.
+
+## Capturing web pages
+
+- Requests to private addresses, such as intranet hosts, loopback and cloud metadata endpoints, are blocked before connecting. Redirects are checked hop by hop, with the [limitations](#known-limitations) below.
+- `--allow-local` allows only the host and port of the URL you passed. Cloud metadata addresses stay blocked.
+
+## Known limitations
+
+- DNS results are not pinned to the address the browser connects to, so DNS rebinding is not fully prevented.
+- After damedashi checks a redirect chain, the browser follows it again. If the second pass leads to a blocked address, this is detected only after connecting, and the capture is discarded.
+- Cookies are not separated by port. Other services on the same `127.0.0.1` may receive the sign-in cookie.
+- When you capture a local HTML file, the page can load web assets (HTML, CSS, JavaScript, images, fonts, video) from its own folder. Hidden files and other file types, such as `.md`, `.json` and `.env`, are not served. Keep files you do not want exposed in another folder.

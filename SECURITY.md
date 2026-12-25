@@ -10,7 +10,7 @@ Please do not open a public issue for a vulnerability. Use GitHub's **Private vu
 ## 対象
 
 - 対象: 最新の版の `damedashi` パッケージ（サーバー、撮影、学習）
-- 対象外: 「分かっている限界」として [README](README.md#分かっている限界) と [脅威モデル](docs/threat-model.md) に書いたもの。利用者が自分で用意するリバースプロキシの設定
+- 対象外: [既知の制限](docs/security.md#既知の制限) と [脅威モデル](docs/threat-model.md) に書いたもの。利用者が自分で用意するリバースプロキシの設定
 
 ## 配布物の署名
 

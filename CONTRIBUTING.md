@@ -1,4 +1,4 @@
-# 手伝い方（Contributing）
+# コントリビューションガイド（Contributing）
 
 Issue・プルリクエストは日本語でも英語でもかまいません。Japanese or English, either is fine.
 

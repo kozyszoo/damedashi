@@ -1,66 +1,148 @@
 # damedashi
 
-Draw boxes, arrows and notes on slides, PDFs, web pages and app screens, and hand the feedback to your AI coding agent with its location attached.
-Each note carries what is under it: the text and shapes of a slide, the CSS selector of a web element, or the Android view.
+[日本語](README.md)
 
-![Drawing a box around a button on a web page and adding a comment: review.md records the element's CSS selector, an AI agent fixes the page, and the next round checks the fix (screens in Japanese)](docs/assets/demo.gif)
+damedashi is a CLI tool for marking up screenshots of slides, documents, web pages and apps, and turning the marks into review notes that an AI coding agent can act on. The name comes from *dame-dashi*, Japanese for pointing out what needs fixing.
 
-The name is Japanese: *dame-dashi* means "pointing out what is wrong". The tool is made for Japanese users first. Set `DAMEDASHI_LANG=en` for English output (review.md, the request list and server messages). The annotation screen and CLI messages are Japanese only in v0.1.
+![Drawing a box around a button on a web page, adding a comment, and checking the page again after an AI agent has fixed it (screens in Japanese)](docs/assets/demo.gif)
 
-Status: v0.1, the first release. It is not on PyPI yet; install it from [GitHub Releases](https://github.com/kozyszoo/damedashi/releases).
+A note placed on the image includes its coordinates and, when available, the element underneath: a CSS selector for a web page, shapes and text for a PowerPoint slide, or a UI element for an Android app. The agent can use this to find what to change.
 
-## What it does
+> [!NOTE]
+> The annotation screen, the generated `SKILL.md` and some CLI messages are currently in Japanese only. Set `DAMEDASHI_LANG=en` to get `review.md`, the request list and server messages in English.
 
-- Capture: pptx, PDF, Office documents, Markdown, images, web pages (including your local dev server), Mac windows, Android, iOS Simulator
-- Annotate: in the browser, with boxes, arrows, text and whole-page notes. Works on a phone
-- Hand over: `out/review.md` (the list your agent reads), `out/review.json` ([schema](docs/review-schema.md)), and images with the marks drawn plus a crop for each note placed on the image
-- Learn: record how each note was handled, and repeated feedback becomes fix rules (a SKILL.md your agent can read)
+## Features
 
-## Install
+- Capture Office documents (including PowerPoint), PDF, Markdown, images, web pages, macOS windows, Android and iOS Simulator
+- Annotate in the browser with boxes, arrows and text
+- Export notes as Markdown and JSON
+- Check in the next round whether earlier issues were fixed
+- Build up rules for your agent (`SKILL.md`) from past feedback
 
-Download `damedashi-0.1.0-py3-none-any.whl` and the other files for the same release from Releases. Verify the signatures as described in [docs/release.md](docs/release.md) before installing.
+## Requirements
+
+- macOS or Linux
+- Python 3.11 or later
+
+Some sources need additional tools:
+
+| Source | Required tools |
+|---|---|
+| PDF, Markdown | [Poppler](https://poppler.freedesktop.org/) |
+| Office documents, including PowerPoint | [LibreOffice](https://www.libreoffice.org/) and Poppler |
+| macOS windows | `pyobjc-framework-Quartz` |
+| Android | `adb` |
+| iOS Simulator | Xcode |
+
+## Installation
 
 ```sh
 python3 -m venv ~/.venv-damedashi
-~/.venv-damedashi/bin/pip install "./damedashi-0.1.0-py3-none-any.whl[web,markdown]"
-~/.venv-damedashi/bin/playwright install chromium     # the browser used to capture web pages and Markdown
-export PATH="$HOME/.venv-damedashi/bin:$PATH"
+source ~/.venv-damedashi/bin/activate
+pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi.git"
+playwright install chromium
 ```
+
+`playwright install chromium` installs the browser used to capture web pages and Markdown. Run `damedashi doctor` to check that the tools you need are available.
+
+If you install a wheel from [Releases](https://github.com/kozyszoo/damedashi/releases), see [how to verify its signature](docs/release.md#確かめ方) (in Japanese).
 
 ## Usage
 
+### 1. Start a review
+
 ```sh
-damedashi doctor                     # check what capturing needs (LibreOffice for Office files, Poppler for PDF)
-damedashi request slides.pptx        # capture, and print a sign-in link to the annotation screen (one use, 10 minutes)
-damedashi receive <id> --wait        # when submitted, print where out/review.md is
-damedashi learn template <round dir> > res.json
-# for each note, fill in done (what you did) and either rule or oneoff, then record
-#   a new rule: "rule": {"new": "Left-align headings"}   an existing rule: "rule": "R001"
-#   a one-off: "oneoff": "why it applies only here" (not allowed for notes marked to keep in future)
-damedashi learn record <round dir> res.json
+damedashi request slides.pptx
 ```
 
-When you capture a file, the images and notes go to `reviews/` next to it. If the file is in a shared or synced folder, choose another place with `--out <dir>`.
+This captures the file and prints a URL for the annotation screen. Open it in a browser, add your notes and submit them.
+
+> [!WARNING]
+> The URL contains a sign-in code. Do not share it or paste it into logs or chats.
+
+To capture a local development server, add `--allow-local`:
+
+```sh
+damedashi request http://localhost:3000 --allow-local
+```
+
+### 2. Receive the notes
+
+Pass the `id` printed by `request`:
+
+```sh
+damedashi receive <id> --wait
+```
+
+Once the review is submitted, this prints the path to `review.md`. Give that file to your agent.
+
+```markdown
+## #1（page 1・box・no category・must）
+- Comment: The button is too pale to look clickable
+- Position (px): (42, 253) → (268, 359)
+- Element: id=button.reserve-button name=button (index.html [desktop]) Reserve a table
+```
+
+The example is abridged. The same folder contains `review.json` ([schema](docs/review-schema.md), in Japanese) and images with the notes drawn on them.
+
+Reopening a note from the previous round keeps its original coordinates. If the image size has changed, redraw it.
+
+When you capture a file, the output goes to `reviews/` next to it. If the file is in a shared or synced folder, pass `--out <dir>` to `request` to save the output elsewhere.
+
+### 3. Record what was done
+
+Create a template from the `round_dir` printed by `receive`:
+
+```sh
+damedashi learn template <round_dir> > res.json
+```
+
+For each note, describe the fix in `done`. Then set `rule` if it should apply from now on, or give the reason in `oneoff` if it applies only this time. Notes marked 今後も守る ("always apply") in the annotation screen require a `rule`.
+
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "action": "fixed",
+      "done": "Darkened the button background",
+      "rule": { "new": "Keep enough contrast between buttons and the background" }
+    }
+  ],
+  "overall_rules": []
+}
+```
+
+To refer to an existing rule, use its ID, as in `"rule": "R001"`. Then record the result:
+
+```sh
+damedashi learn record <round_dir> res.json
+```
+
+Rules are written to a separate `SKILL.md` for slides, documents and screens. A rule is listed as confirmed (確定) once it has been applied in two or more reviews or marked to always apply, and as a candidate (候補) until then.
+
+To finish without recording rules, run `damedashi done <id>` instead. See `damedashi --help` for other commands.
+
+## Configuration
+
+| Environment variable | Description |
+|---|---|
+| `DAMEDASHI_LANG` | Output language: `ja` (default) or `en` |
+| `DAMEDASHI_PORT` | Server port. Default: `4331` |
+| `DAMEDASHI_HOME` | Data directory. Default: `$XDG_DATA_HOME/damedashi`, or `~/.local/share/damedashi` if `XDG_DATA_HOME` is not set |
+| `DAMEDASHI_RULES_DIR` | Where rules (`SKILL.md`) are written. Default: `rules/` in `DAMEDASHI_HOME` |
+| `DAMEDASHI_PUBLIC_URL` | Public URL when using damedashi from another device through a reverse proxy |
 
 ## Security
 
-- The server listens on 127.0.0.1 only. To use it from another device, put your own reverse proxy in front and set `DAMEDASHI_PUBLIC_URL`.
-- The link carries a sign-in code: a secret that works once, for 10 minutes. Opening it sets an HttpOnly cookie and removes the code from the URL. Whoever opens it first gets a 30-day session that can see all your requests, so do not pass the link on or paste it into logs or chats. `damedashi logout --all` deletes every session and unused code.
-- When capturing web pages, loads to private addresses (intranet, loopback, cloud metadata) are stopped before connecting. To capture your own dev server (e.g. `http://localhost:3000`), add `--allow-local`: only the host and port of the URL you passed are allowed, and cloud metadata addresses never are. Redirects are followed hop by hop and checked before connecting.
-- The annotation screen sends only coordinates and text. Images are drawn on the server from the original captures.
+The server listens on `127.0.0.1` only. Access to private addresses is blocked by default when capturing web pages.
 
-### Known limits
+See the [security notes](docs/security.en.md) for how sign-in works and the known limitations, and the [threat model](docs/threat-model.md) (in Japanese) for what is in scope. To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 
-- Name resolution is not pinned to the address the browser connects to, so DNS rebinding is not fully prevented.
-- After damedashi checks a redirect chain, the browser follows it again. If the server answers differently the second time, that is noticed only after connecting, and the capture is discarded.
-- The sign-in cookie is not separated by port, so other services on the same 127.0.0.1 may receive it.
-- A local HTML page can read the web assets (html, css, js, images, fonts, video) in its own folder. Hidden files and other file types (.md, .json, .env ...) are not served. Keep files you do not want exposed out of that folder.
-- When a note from the previous round is reopened, it keeps the previous image's coordinates. If the image size changed, redraw it.
+## Contributing
 
-macOS and Linux (no Windows). Python 3.11 or later.
+Issues and pull requests are welcome in English or Japanese. See [CONTRIBUTING.md](CONTRIBUTING.md) (in Japanese) for the development setup.
 
-Release files on GitHub Releases come with Sigstore signatures and a CycloneDX SBOM. How to verify them: [docs/release.md](docs/release.md) (in Japanese; the commands are the same).
+## License
 
-Report vulnerabilities as described in [SECURITY.md](SECURITY.md). What is and is not protected: [docs/threat-model.md](docs/threat-model.md). How to help: [CONTRIBUTING.md](CONTRIBUTING.md).
-
-License: Apache-2.0
+[Apache License 2.0](LICENSE)
