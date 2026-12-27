@@ -2,7 +2,8 @@
 
 Rules (applied to every request the browser makes: navigations, redirects, frames, sub-resources):
 - Only http, https, ws and wss leave the browser. data:, blob: and about: stay inside it and are allowed. file: and anything else is refused.
-- A host that resolves to a loopback, private, link-local, multicast, reserved or unspecified address is refused,
+- A host that resolves to an address that is not globally reachable (loopback, private, link-local, shared 100.64.0.0/10,
+  reserved, unspecified) or to a multicast address is refused,
   unless the user named that exact host:port as a capture target and passed --allow-local (a local dev server),
   or it is our own temporary file server.
 - Link-local addresses (169.254.0.0/16 and fe80::/10, where cloud metadata services live) are refused even when named.
@@ -23,7 +24,8 @@ def _bad_ip(ip) -> bool:
     ip = ipaddress.ip_address(ip)
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
-    return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified
+    # is_private is False for 100.64.0.0/10 (carrier NAT, and VPNs such as Tailscale), so ask is_global as well
+    return not ip.is_global or ip.is_private or ip.is_multicast or ip.is_reserved or getattr(ip, "is_site_local", False)
 
 
 def _never(ip) -> bool:

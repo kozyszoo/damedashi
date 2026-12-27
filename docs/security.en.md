@@ -12,7 +12,7 @@
 
 ## Capturing web pages
 
-- Requests to private addresses, such as intranet hosts, loopback and cloud metadata endpoints, are blocked before connecting. Redirects are checked hop by hop, with the [limitations](#known-limitations) below.
+- Requests to private addresses, such as intranet hosts, loopback, cloud metadata endpoints and the `100.64.0.0/10` range used by VPNs like Tailscale, are blocked before connecting. Redirects are checked hop by hop, with the [limitations](#known-limitations) below.
 - `--allow-local` allows only the host and port of the URL you passed. Cloud metadata addresses stay blocked.
 
 ## Known limitations
