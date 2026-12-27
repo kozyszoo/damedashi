@@ -15,6 +15,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from damedashi import review
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -88,7 +90,12 @@ class Flow(unittest.TestCase):
         self.assertEqual(self.call(op, f"/r/{rid}/api/submit", good, o)[0], 200)
         self.assertEqual(self.call(op, f"/r/{rid}/api/submit", good, o)[0], 409)
         self.assertTrue((rdir / "out/annotated/p001.png").exists() and (rdir / "out/crops/a001.png").exists())
-        self.assertIn("余白を広く", (rdir / "out/review.md").read_text())
+        md = (rdir / "out/review.md").read_text()
+        self.assertIn("余白を広く", md)
+        self.assertIn("## #1（1ページ・四角・必須）", md)      # the screen has no category, so none is printed
+        old = json.loads((rdir / "out/review.json").read_text())
+        old["annotations"][0]["category"] = "配色"              # a record written while the screen still had categories
+        self.assertIn("## #1（1ページ・四角・配色・必須）", review.report(rdir, old, "ja"))
         self.assertEqual(json.loads(self.cli("receive", rid).stdout)["recorded"], False)
         # a new round is refused until the previous one is recorded
         self.assertNotEqual(self.cli("request", str(self.img), "--title", "画面", ok=False).returncode, 0)

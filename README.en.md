@@ -77,7 +77,7 @@ damedashi receive <id> --wait
 Once the review is submitted, this prints the path to `review.md`. Give that file to your agent.
 
 ```markdown
-## #1（page 1・box・no category・must）
+## #1（page 1・box・must）
 - Comment: The button is too pale to look clickable
 - Position (px): (42, 253) → (268, 359)
 - Element: id=button.reserve-button name=button (index.html [desktop]) Reserve a table

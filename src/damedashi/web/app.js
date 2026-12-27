@@ -205,8 +205,8 @@ async function save(leaving = false) {
 // 入力中の内容も下書きに入れる
 function commit() {
   if (!editing) return;
-  const {a, category, priority} = editing;
-  a.comment = $('sh-text').value.trim(); a.category = category; a.priority = priority; a.always = $('sh-always').checked;
+  const {a, priority} = editing;
+  a.comment = $('sh-text').value.trim(); a.priority = priority; a.always = $('sh-always').checked;
   clearTimeout(saveTimer); saveTimer = setTimeout(save, 400);
 }
 // 閉じる・別アプリへ移る直前に出し切る
@@ -226,11 +226,10 @@ function chips(box, values, current, set) {
 }
 function openSheet(a, isNew) {
   closeSheet();
-  editing = {a, isNew, category: a.category || '', priority: a.priority || 'must'};
+  editing = {a, isNew, priority: a.priority || 'must'};
   $('sh-title').textContent = `#${a.id} ${TYPE[a.type]}`;
   $('sh-text').value = a.comment || '';
   $('sh-always').checked = !!a.always;
-  chips($('sh-cat'), D.cats.map(c => [c, c]), () => editing.category, v => editing.category = v);
   chips($('sh-pri'), [['must','必須'], ['nice','できれば']], () => editing.priority, v => editing.priority = v || 'must');
   $('sheet').style.display = 'block';
   // 文字・ページは常に、矢印・四角は描いた直後にコメント欄へフォーカス

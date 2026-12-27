@@ -74,7 +74,7 @@ damedashi receive <id> --wait
 送信が完了すると、`review.md` のパスが出力されます。このファイルを AI エージェントに渡して修正を依頼します。
 
 ```markdown
-## #1（1ページ・四角・配色・読みやすさ・必須）
+## #1（1ページ・四角・必須）
 - コメント: ボタンの色が薄く、押せることがわかりにくい
 - 位置(px): (42, 253) → (268, 359)
 - 要素: id=button.reserve-button name=button (index.html [desktop]) 席を予約する

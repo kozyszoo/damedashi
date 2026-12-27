@@ -41,7 +41,6 @@ M = {
     "md.type.text": ("文字", "text"),
     "md.type.page": ("ページ全体", "whole page"),
     "md.page": ("{page}ページ", "page {page}"),
-    "md.nocat": ("分類なし", "no category"),
     "md.must": ("必須", "must"),
     "md.nice": ("できれば", "nice to have"),
     "md.always": ("今後も守る", "keep doing this from now on"),

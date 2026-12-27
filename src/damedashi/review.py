@@ -251,7 +251,7 @@ def report(rdir, r, lang=None):
              f"- {tr('md.ok_pages')}: {r['ok_pages'] or none}", f"- {tr('md.unseen')}: {unseen or none}",
              f"- {tr('md.overall')}: {r['overall'] or none}", "", tr("md.guard"), ""]
     for a in sorted(r["annotations"], key=lambda a: (a["page"], a["id"])):
-        tags = [tr("md.page", page=a["page"]), tr(f"md.type.{a['type']}"), a.get("category") or tr("md.nocat"),
+        tags = [tr("md.page", page=a["page"]), tr(f"md.type.{a['type']}"), *([a["category"]] if a.get("category") else []),
                 tr("md.nice") if a.get("priority") == "nice" else tr("md.must")]
         tags += [tr("md.always")] if a.get("always") else []
         tags += [tr("md.reopen")] if a.get("reopen_of") else []

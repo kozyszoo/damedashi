@@ -21,10 +21,6 @@ from urllib.parse import parse_qs, urlsplit
 from . import auth, config, review, store
 from .i18n import t
 
-CATS = {"slide": ["文言", "文字の大きさ", "レイアウト", "配色", "図表", "構成", "事実・数字", "良い（続けて）"],
-        "doc": ["文言", "構成", "読みやすさ", "表・図", "書式", "事実・数字", "良い（続けて）"],
-        "web": ["表示崩れ", "レイアウト", "操作", "文言", "配色・読みやすさ", "動き・状態", "機能の要望", "良い（続けて）"]}
-CATS["app"] = CATS["web"]
 STATIC = {"app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "list.css": "text/css; charset=utf-8"}
 LIMIT = {"api/draft": 5 * 1024 * 1024, "api/submit": 5 * 1024 * 1024}
 CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -167,8 +163,8 @@ class H(BaseHTTPRequestHandler):
         if path == "api/data":
             prev = store.previous(rdir)
             data = {"name": item["title"], "round": meta["round"], "pages": meta["pages"], "kind": meta["kind"],
-                    "cats": CATS.get(meta["kind"], CATS["web"]), "submitted": (rdir / "submitted.json").exists(),
-                    "draft": store.read_json(rdir / "draft.json"), "prev": {k: prev[k] for k in ("pages", "annotations")} if prev else None}
+                    "submitted": (rdir / "submitted.json").exists(), "draft": store.read_json(rdir / "draft.json"),
+                    "prev": {k: prev[k] for k in ("pages", "annotations")} if prev else None}
             return self.send(200, json.dumps(data, ensure_ascii=False).encode())
         m = re.fullmatch(r"(img|prev)/(\d{1,4})", path)
         if m:

@@ -8,7 +8,7 @@
 - The code in the annotation URL works once and expires after 10 minutes. Opening the URL sets an HttpOnly cookie and removes the code from the address.
 - Whoever opens the URL first gets a 30-day session that can see all of your review requests. Do not share the URL or paste it into logs or chats.
 - `damedashi logout --all` invalidates every session and unused code.
-- The annotation screen sends review data, such as coordinates, comments and categories, to the server. Drafts are saved automatically. Notes are drawn onto the images on the server.
+- The annotation screen sends review data, such as coordinates and comments, to the server. Drafts are saved automatically. Notes are drawn onto the images on the server.
 
 ## Capturing web pages
 
