@@ -44,6 +44,13 @@ class Submit(unittest.TestCase):
         self.assertFalse((self.rdir / "submitted.json").exists())
         self.assertEqual([p.name for p in self.rdir.iterdir() if p.name.startswith(".out")], [])
 
+    def test_element_text_stays_on_one_line(self):
+        store.write_json(self.rdir / "elements.json", {"text": [[]], "shapes": [[
+            {"shape_id": "div.card", "name": "div", "text": "Ethiopia\n  580 yen", "part": "x", "box": [0, 0, 60, 60]}]]})
+        review.submit(self.rdir, self.body)
+        md = (self.rdir / "out/review.md").read_text(encoding="utf-8")
+        self.assertIn("id=div.card name=div (x) Ethiopia 580 yen\n", md)
+
     def test_reopen_must_match_not_fixed(self):
         with self.assertRaises(ValueError):
             review.validate(self.rdir, {**self.body, "verdicts": {"1": "ng"}})

@@ -262,7 +262,7 @@ def report(rdir, r, lang=None):
             if a.get("near_text"):
                 lines.append(f"- {tr('md.near_text')}: {' / '.join(a['near_text'])}")
             for s in a.get("near_shapes", []):
-                lines.append(f"- {tr('md.element')}: id={s['shape_id']} name={s['name']} ({s['part']}) {str(s['text'])[:60]}")
+                lines.append(f"- {tr('md.element')}: id={s['shape_id']} name={s['name']} ({s['part']}) {' '.join(str(s['text']).split())[:60]}")
             views = [v for v in a.get("views") or [] if VIEW.fullmatch(str(v))]
             if views:
                 lines.append(f"- {tr('md.long')}: {' , '.join(f'{rdir}/out/annotated/{v}' for v in views)}（{tr('md.long_whole', page=a['page'])}）")
