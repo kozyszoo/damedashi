@@ -33,6 +33,8 @@
 
 ## インストール
 
+`python3 --version` が 3.11 未満の場合は、新しい Python をインストールし、最初の行の `python3` を `python3.13` などに置き換えてください。Xcode のコマンドラインツールに付属する `python3` は 3.9 のことがあり、そのままではインストールに失敗します。Git も必要です。
+
 ```sh
 python3 -m venv ~/.venv-damedashi
 source ~/.venv-damedashi/bin/activate
