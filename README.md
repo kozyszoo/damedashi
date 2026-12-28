@@ -10,6 +10,8 @@
 
 ## 特徴
 
+![作った背景、使う流れ、できることの図。画面を撮り、直したい所を囲んで一言書き、位置とコメントのファイルを AI に渡す。直した画面を人が確かめ、「まだ」の指摘はもう一度 AI に頼む](docs/assets/overview.png)
+
 - PowerPoint や Word などの Office 文書、PDF、Markdown、画像、Web ページ、macOS のウィンドウ、Android、iOS シミュレーターの画面に対応
 - ブラウザ上で、四角・矢印・テキストによる赤入れが可能
 - 指摘を Markdown と JSON で出力
