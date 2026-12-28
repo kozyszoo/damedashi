@@ -1,2 +1,0 @@
-# Signing tool for the release workflow only. Regenerate: uv pip compile requirements-sign.in --universal --generate-hashes --python-version 3.11 -o requirements-sign.txt
-sigstore==4.6.0

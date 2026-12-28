@@ -1,6 +1,0 @@
-# Tools for CI. Regenerate: uv pip compile requirements-tools.in --universal --generate-hashes --python-version 3.11 -o requirements-tools.txt
-build==1.*
-pip-audit==2.10.1
-setuptools>=84.1
-wheel
-cyclonedx-bom==9.0.2

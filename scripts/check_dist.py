@@ -1,5 +1,5 @@
 """Build exactly one wheel and one sdist without network access to unpinned tools, and fail unless each holds exactly the
-expected files: no data, settings, images, links or history. Run after installing requirements-tools.txt.
+expected files: no data, settings, images, links or history. Run after installing .github/requirements/tools.txt.
 With --keep DIR the checked files are copied into DIR, so a release ships the very bytes that were checked."""
 import argparse
 import shutil

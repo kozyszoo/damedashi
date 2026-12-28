@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the files of one release into OUT and check them, without signing anything.
 # Usage: scripts/release_build.sh OUT [TAG]
-# Needs: the packages from requirements-tools.txt in the running python, and gitleaks on PATH.
+# Needs: the packages from .github/requirements/tools.txt in the running python, and gitleaks on PATH.
 # Steps: versions agree with TAG -> check_dist builds once and keeps the checked wheel and sdist -> SBOM of the
 # installed wheel and its locked dependencies -> unpack both archives and scan them with gitleaks -> SHA256SUMS.
 set -euo pipefail
@@ -32,7 +32,7 @@ trap 'rm -rf "$work"' EXIT
 
 # SBOM: a clean environment holding only the wheel and the hash-locked runtime dependencies (extras included).
 "$py" -m venv --without-pip "$work/env"
-"$py" -m pip --python "$work/env/bin/python" install -q --require-hashes -r requirements-ci.txt
+"$py" -m pip --python "$work/env/bin/python" install -q --require-hashes -r .github/requirements/ci.txt
 "$py" -m pip --python "$work/env/bin/python" install -q --no-deps "$wheel"
 epoch=$(git log -1 --format=%ct)
 case "$epoch" in ''|*[!0-9]*) echo "could not read the commit time"; exit 1;; esac

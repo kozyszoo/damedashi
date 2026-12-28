@@ -21,4 +21,4 @@ python3 -m venv .venv
 - 利用者に見える文言は `i18n.py` に日本語と英語の両方を書きます。コードの識別子・コメント・`--help` は英語です。
 - 撮影で新しい通信経路を追加するときは、`netpolicy.py` の判定を必ず通し、`tests/test_capture.py` にテストを足してください。
 - 秘密の値（トークン・鍵・メールアドレス）をコード・テスト・コミットに入れないでください。CI で gitleaks が走ります。
-- CI とリリースで使うツールは、hash 付きで固定したファイルからインストールします（`requirements-ci.txt`・`requirements-tools.txt`・`requirements-sign.txt`）。バージョンを更新するときは、各ファイルの先頭にあるコマンドで作り直してください（`requirements-ci.txt` は `pyproject.toml` から作ります）。リリースの手順は [docs/release.md](docs/release.md) です。
+- CI とリリースで使うツールは、hash 付きで固定したファイル（`.github/requirements/` の `ci.txt`・`tools.txt`・`sign.txt`）からインストールします。バージョンを更新するときは、各ファイルの先頭にあるコマンドで作り直してください（`ci.txt` は `pyproject.toml` から作ります）。リリースの手順は [docs/release.md](docs/release.md) です。

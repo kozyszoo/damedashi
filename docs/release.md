@@ -11,7 +11,7 @@ GitHub の Releases に置くファイルには、Sigstore の署名と SBOM（�
 - `SHA256SUMS`（上の3つのハッシュ値）
 - 上の4つそれぞれの署名（`<ファイル名>.sigstore.json`）
 
-SBOM に載るのは、リリースのときに CI で確かめた組み合わせです。wheel と、`requirements-ci.txt` で固定した依存パッケージ（extras の `web` と `markdown` を含む）が入ります。利用者が `pip install` で入れる依存パッケージのバージョンは、`pyproject.toml` の範囲の中で変わることがあります。Playwright が別途ダウンロードするブラウザ本体は載りません。
+SBOM に載るのは、リリースのときに CI で確かめた組み合わせです。wheel と、`.github/requirements/ci.txt` で固定した依存パッケージ（extras の `web` と `markdown` を含む）が入ります。利用者が `pip install` で入れる依存パッケージのバージョンは、`pyproject.toml` の範囲の中で変わることがあります。Playwright が別途ダウンロードするブラウザ本体は載りません。
 
 ## 確かめ方
 
@@ -51,7 +51,7 @@ Linux では `shasum -a 256 -c` の代わりに `sha256sum -c` を使います�
    - wheel と sdist を展開して gitleaks と禁止語で調べる（`scripts/scan_release.sh`）
    - `SHA256SUMS` を書く
 
-   gitleaks が PATH にあり、`requirements-tools.txt` のツールがインストールされている必要があります。
+   gitleaks が PATH にあり、`.github/requirements/tools.txt` のツールがインストールされている必要があります。
 3. 変更を commit して main へ push し、CI が通るのを待ちます。控えるのは、この commit の SHA です（`COMMIT=$(git rev-parse HEAD)`）。
 4. GitHub Actions の `release` を main で手動実行し（Run workflow）、build の job が通ることを確認します。あわせて、実行の画面に出る commit と `COMMIT` が同じかも確認。手動実行のときは、署名も公開もしません。
 5. 控えた commit にタグを付けて push します（`git tag vX.Y.Z "$COMMIT" && git push origin vX.Y.Z`）。release の job が終わるまで、リポジトリの公開範囲は変えないでください。
@@ -67,4 +67,4 @@ Linux では `shasum -a 256 -c` の代わりに `sha256sum -c` を使います�
 - 署名すると、リポジトリ名、workflow のパス、commit が公開の透明性ログ（Rekor）に記録され、あとから消せません。このため、リポジトリが非公開のあいだは sign の job が動かない条件にしてあります。署名の直前にも GitHub の API で公開状態を確かめ、非公開なら止めます。
 - ローカル環境では署名しないでください。ブラウザでログインして署名すると、そのアカウントのメールアドレスが証明書に入り、公開のログに残ります。
 - 署名は CI の中で、GitHub が発行する有効期限の短い認証情報（OIDC トークン）を使って行います。長期的な鍵は持ちません。
-- 署名用ツールは `requirements-sign.txt` に hash 付きで固定し、sign の job だけでインストールします。
+- 署名用ツールは `.github/requirements/sign.txt` に hash 付きで固定し、sign の job だけでインストールします。
