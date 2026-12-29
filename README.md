@@ -48,6 +48,22 @@ playwright install chromium
 
 [Releases](https://github.com/kozyszoo/damedashi/releases) の wheel を使う場合は、[署名の検証手順](docs/release.md#確かめ方)を参照してください。
 
+### エージェントのスキルを入れる
+
+AI エージェントが赤入れの依頼から修正、記録までを進めるための[スキル](skills/damedashi/SKILL.md)があります。[APM](https://github.com/microsoft/apm) を使う場合は、次のコマンドで追加します。`--target` には `claude` や `codex` など、使うエージェントを指定してください。
+
+```sh
+apm install kozyszoo/damedashi/skills/damedashi --target claude
+```
+
+[`skills` CLI](https://github.com/vercel-labs/skills) を使う場合は、次のコマンドで追加します。
+
+```sh
+npx skills add kozyszoo/damedashi
+```
+
+どちらの方法でも、追加されるのはスキルだけです。`damedashi` 本体は、上の手順でインストールしてください。
+
 ## 使い方
 
 ### 1. レビューを開始する

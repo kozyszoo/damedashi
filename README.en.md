@@ -49,6 +49,22 @@ playwright install chromium
 
 If you install a wheel from [Releases](https://github.com/kozyszoo/damedashi/releases), see [how to verify its signature](docs/release.md#確かめ方) (in Japanese).
 
+### Add the agent skill
+
+The [skill](skills/damedashi/SKILL.md) tells your agent how to ask for a review, fix the notes and record the result. With [APM](https://github.com/microsoft/apm), set `--target` to your agent, such as `claude` or `codex`:
+
+```sh
+apm install kozyszoo/damedashi/skills/damedashi --target claude
+```
+
+With the [`skills` CLI](https://github.com/vercel-labs/skills):
+
+```sh
+npx skills add kozyszoo/damedashi
+```
+
+Both add only the skill. Install `damedashi` itself with the steps above.
+
 ## Usage
 
 ### 1. Start a review
