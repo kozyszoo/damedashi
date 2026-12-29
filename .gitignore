@@ -8,7 +8,24 @@ pages/
 annotated/
 crops/
 review.json
+review.md
 draft*.json
+reviews/
+elements.json
+meta.json
+resolution.json
+submitted.json
+kind.json
+p[0-9][0-9][0-9]*.png
+p[0-9][0-9][0-9]*.json
+auth/
+requests/
+rounds/
+server.log
+server.pid
+slide-fix-rules/
+doc-fix-rules/
+ui-fix-rules/
 # 作業物
 __pycache__/
 *.pyc
