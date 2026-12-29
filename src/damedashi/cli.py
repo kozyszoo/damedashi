@@ -268,6 +268,7 @@ def main(argv=None):
     p = sub.add_parser("learn", add_help=False)
     p.add_argument("rest", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)
+    store.keep_private()
     if a.cmd == "learn":
         from . import learn
         return learn.main(a.rest)

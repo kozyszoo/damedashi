@@ -41,6 +41,19 @@ class FolderServer(unittest.TestCase):
                         get(p)
 
 
+class Reason(unittest.TestCase):
+    def test_only_the_cause_is_shown(self):
+        self.assertEqual(capture.reason(Exception("Page.goto: net::ERR_FAILED at http://a.test/x?token=SECRET")), "net::ERR_FAILED")
+        self.assertEqual(capture.reason(Exception('Page.fill: Timeout 15000ms exceeded.\n - fill("SECRET")')), "Timeout 15000ms exceeded")
+        self.assertEqual(capture.reason(Exception('Page.fill: Error\n - fill("net::SECRET")')), "Exception")
+        self.assertEqual(capture.reason(ValueError("http://a.test/?token=SECRET")), "ValueError")
+
+    def test_recorded_urls(self):
+        for url, kept in (("wss://u:pw@a.test/s?token=SECRET#x", "wss://a.test/s"), ("https://u:pw@a.test/p?q=1", "https://a.test/p"),
+                          ("ftp://u:pw@a.test/f", "ftp://a.test/f"), ("file:///d/a.html?x#y", "file:///d/a.html"), ("/d/a#1.md", "/d/a#1.md")):
+            self.assertEqual(capture.safe_url(url), kept)
+
+
 @unittest.skipUnless(browser_ok(), "needs Playwright and a browser")
 class Browser(unittest.TestCase):
     def setUp(self):
@@ -69,6 +82,26 @@ class Browser(unittest.TestCase):
             capture.add_source(pages, f"http://127.0.0.1:{start}/", ("desktop",), None, named_local=True)
         self.assertEqual(list((self.dir / "p").glob("*.png")), [])
         self.assertEqual(hits, [], "the redirect target is never contacted")
+
+    def test_errors_do_not_show_the_query_or_typed_values(self):
+        class Page(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path.startswith("/drop"):
+                    return self.connection.close()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<p id=p>not a field</p>")
+
+            def log_message(self, *a):
+                pass
+        base = f"http://127.0.0.1:{self.serve(Page)}"
+        for url, steps, shown in ((f"{base}/drop?token=SECRET", None, f"{base}/drop"),
+                                  (f"{base}/", [{"fill": ["#p", "SECRET"]}], "steps")):
+            with self.assertRaises(capture.CaptureError) as e:
+                capture.web(capture.Pages(self.dir / "p"), [url], steps=steps, named_local=True)
+            self.assertIn(shown, str(e.exception))
+            self.assertNotIn("SECRET", str(e.exception))
 
     def test_local_url_needs_allow_local(self):
         hits = []

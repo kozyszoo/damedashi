@@ -242,14 +242,19 @@ def submit(rdir, body):
     return result
 
 
+def _line(value):
+    """Captured text on one line, so that it cannot start a heading or a list item of its own in review.md."""
+    return " ".join(str(value).splitlines())
+
+
 def report(rdir, r, lang=None):
     tr = lambda k, **kw: t(k, lang, **kw)
     none = tr("md.none")
     reviewed = set(r["ok_pages"]) | {a["page"] for a in r["annotations"]}
     unseen = [p for p in range(1, r["pages"] + 1) if p not in reviewed]
-    lines = [f"# {tr('md.title', round=r['round'])}", "", f"- {tr('md.source')}: {r['source']}", f"- {tr('md.count', n=len(r['annotations']))}",
+    lines = [f"# {tr('md.title', round=r['round'])}", "", tr("md.guard"), "", tr("md.captured"), "", f"- {tr('md.source')}: {_line(r['source'])}", f"- {tr('md.count', n=len(r['annotations']))}",
              f"- {tr('md.ok_pages')}: {r['ok_pages'] or none}", f"- {tr('md.unseen')}: {unseen or none}",
-             f"- {tr('md.overall')}: {r['overall'] or none}", "", tr("md.guard"), ""]
+             f"- {tr('md.overall')}: {r['overall'] or none}", ""]
     for a in sorted(r["annotations"], key=lambda a: (a["page"], a["id"])):
         tags = [tr("md.page", page=a["page"]), tr(f"md.type.{a['type']}"), *([a["category"]] if a.get("category") else []),
                 tr("md.nice") if a.get("priority") == "nice" else tr("md.must")]
@@ -260,9 +265,9 @@ def report(rdir, r, lang=None):
         if a["type"] != "page":
             lines.append(f"- {tr('md.pos')}: ({a['x1']:.0f}, {a['y1']:.0f}) → ({a['x2']:.0f}, {a['y2']:.0f})")
             if a.get("near_text"):
-                lines.append(f"- {tr('md.near_text')}: {' / '.join(a['near_text'])}")
+                lines.append(f"- {tr('md.near_text')}: {_line(' / '.join(a['near_text']))}")
             for s in a.get("near_shapes", []):
-                lines.append(f"- {tr('md.element')}: id={s['shape_id']} name={s['name']} ({s['part']}) {' '.join(str(s['text']).split())[:60]}")
+                lines.append(f"- {tr('md.element')}: id={_line(s['shape_id'])} name={_line(s['name'])} ({_line(s['part'])}) {' '.join(str(s['text']).split())[:60]}")
             views = [v for v in a.get("views") or [] if VIEW.fullmatch(str(v))]
             if views:
                 lines.append(f"- {tr('md.long')}: {' , '.join(f'{rdir}/out/annotated/{v}' for v in views)}（{tr('md.long_whole', page=a['page'])}）")

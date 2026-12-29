@@ -22,6 +22,12 @@ def home() -> Path:
     return config.current().home
 
 
+def keep_private():
+    """Captures and notes are for the person who runs damedashi: create every file and folder readable by that user only.
+    Folders that already exist keep their permissions. Called once per process, by the CLI (which also starts the server)."""
+    os.umask(0o077)
+
+
 @contextlib.contextmanager
 def locked(directory):
     """Exclusive lock on a folder, shared by the server and the CLI."""

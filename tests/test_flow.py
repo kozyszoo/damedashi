@@ -39,6 +39,8 @@ class Flow(unittest.TestCase):
         clean = {k: v for k, v in os.environ.items() if not k.startswith("DAMEDASHI_")}      # never touch the real data or rules
         cls.env = {**clean, "DAMEDASHI_HOME": str(cls.dir / "home"), "DAMEDASHI_PORT": str(cls.port),
                    "PYTHONPATH": str(ROOT / "src"), "DAMEDASHI_LANG": "ja"}
+        (cls.dir / "home").mkdir()
+        (cls.dir / "home").chmod(0o755)          # an existing folder keeps its permissions; what is written in it is private
         cls.img = cls.dir / "screen.png"
         Image.new("RGB", (800, 600), "white").save(cls.img)
         cls.base = f"http://127.0.0.1:{cls.port}"
@@ -90,6 +92,10 @@ class Flow(unittest.TestCase):
         self.assertEqual(self.call(op, f"/r/{rid}/api/submit", good, o)[0], 200)
         self.assertEqual(self.call(op, f"/r/{rid}/api/submit", good, o)[0], 409)
         self.assertTrue((rdir / "out/annotated/p001.png").exists() and (rdir / "out/crops/a001.png").exists())
+        made = [p for top in (rdir.parent, self.dir / "home") for p in top.rglob("*")]
+        self.assertIn(rdir / "out/review.md", made)
+        self.assertEqual((self.dir / "home").stat().st_mode & 0o777, 0o755)
+        self.assertEqual([str(p) for p in made if p.stat().st_mode & 0o077], [], "only the user can read what damedashi writes")
         md = (rdir / "out/review.md").read_text()
         self.assertIn("余白を広く", md)
         self.assertIn("## #1（1ページ・四角・必須）", md)      # the screen has no category, so none is printed

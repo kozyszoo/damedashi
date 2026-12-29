@@ -168,9 +168,15 @@ def pptx_shapes(path):
 def safe_url(url):
     """記録と画面に残す URL。認証情報・クエリ・# より後ろを落とす。"""
     u = urlsplit(url)
-    if u.scheme not in ("http", "https", "file"):
+    if not u.netloc and u.scheme != "file":      # a path, data:, blob: and so on
         return url
     return urlunsplit((u.scheme, u.netloc.rsplit("@", 1)[-1], u.path, "", ""))
+
+
+def reason(e):
+    """Why the browser failed, without the rest of its message: that repeats the full URL (with its query) and typed values."""
+    m = re.match(r"(?:[\w.]+: )?(net::\w+|Timeout \d+ms exceeded)", str(e))
+    return m[1] if m else type(e).__name__
 
 
 class Pages:
@@ -526,7 +532,7 @@ LOCAL_MSG = "手元か社内のアドレスです（{}）。自分の dev サー
 def web(pages, urls, viewports=("desktop",), steps=None, profile=None, allow_local=(), alias=None, named_local=False):
     """URL を順に撮る。steps があれば、その操作の途中の画面を撮る。
     named_local: the user passed --allow-local, so a local URL they named is allowed (its exact host:port only)."""
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error as PlaywrightError, sync_playwright
     from .netpolicy import Policy
     policy = Policy(allow_local)
     for u in urls:
@@ -546,7 +552,7 @@ def web(pages, urls, viewports=("desktop",), steps=None, profile=None, allow_loc
         except Exception as e:
             if policy.refused:
                 fail(f"許可していない宛先へ移動しようとしたので撮影をやめました: {safe_url(policy.refused[-1][0])}（{policy.refused[-1][1]}）")
-            fail(f"ページを開けません: {safe_url(url)}（{str(e).splitlines()[0][:200]}）")
+            fail(f"ページを開けません: {safe_url(url)}（{reason(e)}）")
         try:
             pg.wait_for_load_state("networkidle", timeout=5000)
         except Exception:
@@ -562,22 +568,25 @@ def web(pages, urls, viewports=("desktop",), steps=None, profile=None, allow_loc
                     goto(pg, url)
                     if not steps:
                         shoot(pg, pages, viewport, alias=alias)
-                for s in steps or []:
+                for n, s in enumerate(steps or [], 1):
                     (op, v), = ((k, v) for k, v in s.items() if k != "full")
-                    if op == "goto":
-                        goto(pg, v)
-                    elif op == "click":
-                        pg.click(v, timeout=15000)
-                    elif op == "fill":
-                        pg.fill(v[0], v[1], timeout=15000)
-                    elif op == "press":
-                        pg.keyboard.press(v)
-                    elif op == "wait":
-                        pg.wait_for_timeout(v) if isinstance(v, int) else pg.wait_for_selector(v, timeout=30000)
-                    elif op == "shot":
-                        shoot(pg, pages, viewport, full=s.get("full", False), alias=alias)
-                    else:
-                        fail(f"steps の操作が分かりません: {op}")
+                    try:
+                        if op == "goto":
+                            goto(pg, v)
+                        elif op == "click":
+                            pg.click(v, timeout=15000)
+                        elif op == "fill":
+                            pg.fill(v[0], v[1], timeout=15000)
+                        elif op == "press":
+                            pg.keyboard.press(v)
+                        elif op == "wait":
+                            pg.wait_for_timeout(v) if isinstance(v, int) else pg.wait_for_selector(v, timeout=30000)
+                        elif op == "shot":
+                            shoot(pg, pages, viewport, full=s.get("full", False), alias=alias)
+                        else:
+                            fail(f"steps の操作が分かりません: {op}")
+                    except PlaywrightError as e:
+                        fail(f"steps の {n} 番目（{op}）が失敗しました（{reason(e)}）")
                     no_leak(policy)
                 no_leak(policy)
             finally:
@@ -588,7 +597,7 @@ def web(pages, urls, viewports=("desktop",), steps=None, profile=None, allow_loc
 
 def login(url, profile, named_local=False):
     """画面を出してログインしてもらう。ウィンドウを閉じるとログイン状態が保存される。"""
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error as PlaywrightError, sync_playwright
     from .netpolicy import Policy
     policy = Policy()
     if named_local:
@@ -600,7 +609,10 @@ def login(url, profile, named_local=False):
                                                    service_workers="block", accept_downloads=False)
         guard(ctx, policy)
         pg = ctx.pages[0] if ctx.pages else ctx.new_page()
-        pg.goto(url)
+        try:
+            pg.goto(url)
+        except PlaywrightError as e:
+            fail(f"ページを開けません: {safe_url(url)}（{reason(e)}）")
         ctx.wait_for_event("close", timeout=0)
 
 
