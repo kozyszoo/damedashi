@@ -85,7 +85,7 @@ Once the review is submitted, this prints the path to `review.md`. Give that fil
 - Element: id=button.reserve-button name=button (index.html [desktop]) Reserve a table
 ```
 
-The example is abridged. The same folder contains `review.json` ([schema](docs/review-schema.md), in Japanese) and images with the notes drawn on them.
+The example is abridged. The actual `review.md` also contains the path of the source file and the text found in the marked area. The same folder contains `review.json` ([schema](docs/review-schema.md), in Japanese) and images with the notes drawn on them.
 
 Reopening a note from the previous round keeps its original coordinates. If the image size has changed, redraw it.
 

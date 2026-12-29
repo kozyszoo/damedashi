@@ -84,7 +84,7 @@ damedashi receive <id> --wait
 - 要素: id=button.reserve-button name=button (index.html [desktop]) 席を予約する
 ```
 
-上の例は一部を省略しています。同じフォルダには、JSON 形式の `review.json`（[スキーマ](docs/review-schema.md)）と、指摘箇所を描き込んだ画像も出力されます。
+上の例は一部を省略しています。実際の `review.md` には、元のファイルのパスと、囲んだ範囲にある文字も入ります。同じフォルダには、JSON 形式の `review.json`（[スキーマ](docs/review-schema.md)）と、指摘箇所を描き込んだ画像も出力されます。
 
 前回の指摘を未修正として再度開くと、前回の座標がそのまま使われます。画像のサイズが変わった場合は描き直してください。
 

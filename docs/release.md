@@ -35,7 +35,7 @@ Linux では `shasum -a 256 -c` の代わりに `sha256sum -c` を使います�
 ## リリースの手順（メンテナ向け）
 
 1. バージョンを上げます。`pyproject.toml` の `version` と `src/damedashi/__init__.py` の `__version__` の両方を、同じ値にそろえてください。
-2. 手元で配布物をビルドして確認します。禁止語のリストは手元にしかないので、禁止語の検査はここでだけ行います。
+2. 手元で配布物をビルドして確認します。禁止語のリストは手元にしかないので、禁止語の検査は CI では行わず、ここと手順 6 で行います。
 
    ```sh
    DAMEDASHI_DENYLIST=~/.config/damedashi-oss/denylist.txt PYTHON=.venv/bin/python \
@@ -55,10 +55,15 @@ Linux では `shasum -a 256 -c` の代わりに `sha256sum -c` を使います�
 3. 変更を commit して main へ push し、CI が通るのを待ちます。控えるのは、この commit の SHA です（`COMMIT=$(git rev-parse HEAD)`）。
 4. GitHub Actions の `release` を main で手動実行し（Run workflow）、build の job が通ることを確認します。あわせて、実行の画面に出る commit と `COMMIT` が同じかも確認。手動実行のときは、署名も公開もしません。
 5. 控えた commit にタグを付けて push します（`git tag vX.Y.Z "$COMMIT" && git push origin vX.Y.Z`）。release の job が終わるまで、リポジトリの公開範囲は変えないでください。
-6. build・sign・release の3つの job が通ると、下書き（draft）の Release ができます。署名済みのファイルそのものを手元に落とし、禁止語の検査と上の「確かめ方」を実行してから公開します。
+6. build・sign・release の3つの job が通ると、下書き（draft）の Release ができます。署名済みのファイルそのものをダウンロードします。
 
    ```sh
    d=$(mktemp -d) && gh release download vX.Y.Z --repo kozyszoo/damedashi --dir "$d" && ls "$d" | wc -l   # 8
+   ```
+
+   先に `$d` の中で上の「確かめ方」を実行します。`verified` と出たときだけ、リポジトリのフォルダに戻って次のコマンドを実行します。ファイルを展開して中身を調べ、問題がなければ公開します。
+
+   ```sh
    DAMEDASHI_DENYLIST=~/.config/damedashi-oss/denylist.txt PYTHON=.venv/bin/python scripts/scan_release.sh "$d"
    ```
 

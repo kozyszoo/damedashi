@@ -10,6 +10,12 @@
 - `damedashi logout --all` invalidates every session and unused code.
 - The annotation screen sends review data, such as coordinates and comments, to the server. Drafts are saved automatically. Notes are drawn onto the images on the server.
 
+## Stored files and what the agent receives
+
+- Files and folders created by damedashi are readable only by the user who runs it.
+- `review.md` and `review.json` contain the path or URL of the source and the text found in the marked area. Credentials, the query and the fragment are removed from URLs, but the path is kept.
+- Captured material may contain text that reads like instructions to an AI. `review.md` starts by telling the agent not to follow such text, but an agent may still do so. If you captured a page you do not trust, read `review.md` before handing it over.
+
 ## Capturing web pages
 
 - Requests to private addresses, such as intranet hosts, loopback, cloud metadata endpoints and the `100.64.0.0/10` range used by VPNs like Tailscale, are blocked before connecting. Redirects are checked hop by hop, with the [limitations](#known-limitations) below.
