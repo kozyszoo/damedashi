@@ -25,7 +25,7 @@ A note placed on the image includes its coordinates and, when available, the ele
 - Python 3.11 or later
 - Git
 
-Some sources need additional tools:
+Some sources need additional tools. After installation, run `damedashi doctor` to check them.
 
 | Source | Required tools |
 |---|---|
@@ -37,7 +37,7 @@ Some sources need additional tools:
 
 ## Installation
 
-If your `python3` is older than 3.11, replace `python3` in the first line with, for example, `python3.13`.
+### 1. Install damedashi
 
 ```sh
 python3 -m venv ~/.venv-damedashi
@@ -46,25 +46,13 @@ pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi
 playwright install chromium
 ```
 
-`playwright install chromium` installs the browser used to capture web pages and Markdown. Run `damedashi doctor` to check that the tools you need are available.
+### 2. Add the agent skill
 
-If you install a wheel from [Releases](https://github.com/kozyszoo/damedashi/releases), see [how to verify its signature](docs/release.md#確かめ方) (in Japanese).
-
-### Add the agent skill
-
-The [skill](skills/damedashi/SKILL.md) tells your agent how to ask for a review, fix the notes and record the result. With [APM](https://github.com/microsoft/apm), set `--target` to your agent, such as `claude` or `codex`:
+With the [skill](skills/damedashi/SKILL.md), your agent asks for a review, fixes the notes and records the result. Add it with [APM](https://github.com/microsoft/apm). For Codex, change `claude` to `codex`.
 
 ```sh
 apm install kozyszoo/damedashi/skills/damedashi --target claude
 ```
-
-With the [`skills` CLI](https://github.com/vercel-labs/skills):
-
-```sh
-npx skills add kozyszoo/damedashi
-```
-
-Both add only the skill. Install `damedashi` itself with the steps above.
 
 ## Usage
 
@@ -156,7 +144,7 @@ To finish without recording rules, run `damedashi done <id>` instead. See `damed
 
 The server listens on `127.0.0.1` only. Access to private addresses is blocked by default when capturing web pages.
 
-See the [security notes](docs/security.en.md) for how sign-in works and the known limitations, and the [threat model](docs/threat-model.md) (in Japanese) for what is in scope. To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+See the [security notes](docs/security.en.md) for how sign-in works and the known limitations, and the [threat model](docs/threat-model.md) (in Japanese) for what is in scope. If you install a wheel from [Releases](https://github.com/kozyszoo/damedashi/releases), see [how to verify its signature](docs/release.md#確かめ方) (in Japanese). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

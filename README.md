@@ -24,7 +24,7 @@
 - Python 3.11 以上
 - Git
 
-撮影する対象に応じて、次のツールが必要です。
+撮影する対象に応じて、次のツールが必要です。そろっているかは、インストール後に `damedashi doctor` で確認できます。
 
 | 対象 | 必要なツール |
 |---|---|
@@ -36,7 +36,7 @@
 
 ## インストール
 
-`python3` のバージョンが 3.11 未満の場合は、最初の行の `python3` を `python3.13` などに置き換えてください。
+### 1. damedashi を入れる
 
 ```sh
 python3 -m venv ~/.venv-damedashi
@@ -45,25 +45,13 @@ pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi
 playwright install chromium
 ```
 
-`playwright install chromium` は、Web ページと Markdown の撮影に使うブラウザをインストールします。必要なツールがそろっているかは `damedashi doctor` で確認できます。
+### 2. エージェントのスキルを入れる
 
-[Releases](https://github.com/kozyszoo/damedashi/releases) の wheel を使う場合は、[署名の検証手順](docs/release.md#確かめ方)を参照してください。
-
-### エージェントのスキルを入れる
-
-AI エージェントが赤入れの依頼から修正、記録までを進めるための[スキル](skills/damedashi/SKILL.md)があります。[APM](https://github.com/microsoft/apm) を使う場合は、次のコマンドで追加します。`--target` には `claude` や `codex` など、使うエージェントを指定してください。
+[スキル](skills/damedashi/SKILL.md)を入れると、AI エージェントが赤入れの依頼から修正、記録までを進めます。[APM](https://github.com/microsoft/apm) で追加します。Codex で使う場合は、`claude` を `codex` に変えてください。
 
 ```sh
 apm install kozyszoo/damedashi/skills/damedashi --target claude
 ```
-
-[`skills` CLI](https://github.com/vercel-labs/skills) を使う場合は、次のコマンドで追加します。
-
-```sh
-npx skills add kozyszoo/damedashi
-```
-
-どちらの方法でも、追加されるのはスキルだけです。`damedashi` 本体は、上の手順でインストールしてください。
 
 ## 使い方
 
@@ -155,7 +143,7 @@ damedashi learn record <round_dir> res.json
 
 サーバーは `127.0.0.1` でのみ待ち受けます。Web ページの撮影時には、プライベートアドレスへのアクセスをデフォルトで遮断します。
 
-サインインの仕組みと既知の制限は[セキュリティに関する注意事項](docs/security.md)、想定する脅威は[脅威モデル](docs/threat-model.md)を参照してください。脆弱性を見つけた場合は、[SECURITY.md](SECURITY.md) の手順で報告してください。
+サインインの仕組みと既知の制限は[セキュリティに関する注意事項](docs/security.md)、想定する脅威は[脅威モデル](docs/threat-model.md)を参照してください。[Releases](https://github.com/kozyszoo/damedashi/releases) の wheel を使う場合は、[署名の検証手順](docs/release.md#確かめ方)を参照してください。脆弱性を見つけた場合は、[SECURITY.md](SECURITY.md) の手順で報告してください。
 
 ## コントリビューション
 
