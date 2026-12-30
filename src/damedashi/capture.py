@@ -5,7 +5,7 @@ Two modes are kept apart:
   from a temporary HTTP server that exposes only its folder; file: URLs are never opened.
 - document capture (PDF, Office, Markdown, images): converted offline, regular files only, no symbolic links.
 """
-import contextlib, functools, html, http.server, io, json, os, posixpath, re, shutil, subprocess, sys, tempfile, threading, zipfile
+import contextlib, functools, html, http.server, io, json, os, posixpath, re, shlex, shutil, subprocess, sys, tempfile, threading, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -179,6 +179,23 @@ def reason(e):
     return m[1] if m else type(e).__name__
 
 
+def launch(p, profile_path=None, **opts):
+    """Start the browser (with a saved profile when profile_path is given). A browser that is missing is explained in one line."""
+    from playwright.sync_api import Error as PlaywrightError
+    try:
+        if profile_path:
+            return p.chromium.launch_persistent_context(str(profile_path), channel=CHANNEL, **opts)
+        return p.chromium.launch(channel=CHANNEL, **opts)
+    except PlaywrightError as e:
+        # Playwright's words for a missing browser: its own Chromium, then the one named by DAMEDASHI_BROWSER_CHANNEL
+        if "Executable doesn't exist" not in str(e) and "is not found at" not in str(e):
+            raise
+        from .i18n import t
+        if CHANNEL:
+            fail(t("err.no_channel", channel=CHANNEL))
+        fail(t("err.no_browser", command=f"{shlex.quote(sys.executable)} -m playwright install chromium"))
+
+
 class Pages:
     """撮ったページと、その中の要素を順に積む。"""
 
@@ -265,7 +282,7 @@ def markdown_pdf(source, d):
            "img{max-width:100%}pre{background:#f4f5f7;padding:8px;white-space:pre-wrap}code{font-size:.92em}")
     pdf = Path(d) / "doc.pdf"
     with folder_server(Path(source).parent) as base, sync_playwright() as p:
-        browser = p.chromium.launch(channel=CHANNEL)
+        browser = launch(p)
         ctx = browser.new_context(java_script_enabled=False, service_workers="block", accept_downloads=False)
         ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base + "/") else r.abort("blockedbyclient"))
         ctx.route_web_socket("**/*", lambda ws: ws.close())
@@ -472,10 +489,10 @@ def browser_context(p, viewport, profile, policy):
     opts = {"viewport": {"width": vw, "height": vh}, "device_scale_factor": scale, "is_mobile": mobile, "has_touch": mobile,
             "service_workers": "block", "accept_downloads": False}
     if profile:
-        ctx = p.chromium.launch_persistent_context(str(profile_dir(profile)), channel=CHANNEL, **opts)
+        ctx = launch(p, profile_dir(profile), **opts)
         close = ctx.close
     else:
-        browser = p.chromium.launch(channel=CHANNEL)
+        browser = launch(p)
         ctx, close = browser.new_context(**opts), browser.close
     guard(ctx, policy)
     return ctx, close
@@ -605,8 +622,7 @@ def login(url, profile, named_local=False):
     elif policy.is_local_url(url):
         fail(LOCAL_MSG.format(safe_url(url)))
     with sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(str(profile_dir(profile)), channel=CHANNEL, headless=False, no_viewport=True,
-                                                   service_workers="block", accept_downloads=False)
+        ctx = launch(p, profile_dir(profile), headless=False, no_viewport=True, service_workers="block", accept_downloads=False)
         guard(ctx, policy)
         pg = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:

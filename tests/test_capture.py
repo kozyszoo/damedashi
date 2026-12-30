@@ -7,6 +7,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 from damedashi import capture, review
 
@@ -52,6 +53,36 @@ class Reason(unittest.TestCase):
         for url, kept in (("wss://u:pw@a.test/s?token=SECRET#x", "wss://a.test/s"), ("https://u:pw@a.test/p?q=1", "https://a.test/p"),
                           ("ftp://u:pw@a.test/f", "ftp://a.test/f"), ("file:///d/a.html?x#y", "file:///d/a.html"), ("/d/a#1.md", "/d/a#1.md")):
             self.assertEqual(capture.safe_url(url), kept)
+
+
+class NoBrowser(unittest.TestCase):
+    """A missing browser is explained with the command that installs it; other failures are left as they are."""
+    def error_of(self, message, channel=None, **opts):
+        try:
+            from playwright.sync_api import Error
+        except ImportError:
+            self.skipTest("needs Playwright")
+        p = mock.Mock()
+        p.chromium.launch.side_effect = p.chromium.launch_persistent_context.side_effect = Error(message)
+        with mock.patch.object(capture, "CHANNEL", channel), self.assertRaises(Exception) as e:
+            capture.launch(p, **opts)
+        return e.exception
+
+    def test_missing_browser(self):
+        for opts in ({}, {"profile_path": "/d/profile"}):
+            e = self.error_of("BrowserType.launch: Executable doesn't exist at /c/chrome\n╔═══╗", **opts)
+            self.assertIsInstance(e, capture.CaptureError)
+            self.assertIn("-m playwright install chromium", str(e))
+            self.assertNotIn("╔", str(e))
+
+    def test_missing_channel(self):
+        e = self.error_of("BrowserType.launch: Chromium distribution 'chrome' is not found at /Applications/x", channel="chrome")
+        self.assertIsInstance(e, capture.CaptureError)
+        self.assertIn("chrome", str(e))
+        self.assertNotIn("playwright install", str(e))
+
+    def test_other_failures_are_kept(self):
+        self.assertNotIsInstance(self.error_of("BrowserType.launch: Target page, context or browser has been closed"), capture.CaptureError)
 
 
 @unittest.skipUnless(browser_ok(), "needs Playwright and a browser")
