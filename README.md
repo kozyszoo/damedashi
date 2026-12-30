@@ -47,11 +47,23 @@ playwright install chromium
 
 ### 2. エージェントのスキルを入れる
 
-[スキル](skills/damedashi/SKILL.md)を入れると、AI エージェントが赤入れの依頼から修正、記録までを進めます。[APM](https://github.com/microsoft/apm) で追加します。Codex で使う場合は、`claude` を `codex` に変えてください。
+[スキル](skills/damedashi/SKILL.md)を入れると、AI エージェントが赤入れの依頼から修正、記録までを進めます。[APM](https://github.com/microsoft/apm) で、使うエージェントに合わせて追加します。
 
 ```sh
+# Claude Code
 apm install kozyszoo/damedashi/skills/damedashi --target claude
+
+# Codex
+apm install kozyszoo/damedashi/skills/damedashi --target codex
+
+# Antigravity
+apm install kozyszoo/damedashi/skills/damedashi --target antigravity
+
+# GitHub Copilot
+apm install kozyszoo/damedashi/skills/damedashi --target copilot
 ```
+
+Codex、Antigravity、GitHub Copilot は、コマンドでスキルが追加されることだけを確認しています。スキルを使った赤入れの動作は未検証です。
 
 ## 使い方
 

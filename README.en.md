@@ -48,11 +48,23 @@ playwright install chromium
 
 ### 2. Add the agent skill
 
-With the [skill](skills/damedashi/SKILL.md), your agent asks for a review, fixes the notes and records the result. Add it with [APM](https://github.com/microsoft/apm). For Codex, change `claude` to `codex`.
+With the [skill](skills/damedashi/SKILL.md), your agent asks for a review, fixes the notes and records the result. Add it with [APM](https://github.com/microsoft/apm), using the command for your agent.
 
 ```sh
+# Claude Code
 apm install kozyszoo/damedashi/skills/damedashi --target claude
+
+# Codex
+apm install kozyszoo/damedashi/skills/damedashi --target codex
+
+# Antigravity
+apm install kozyszoo/damedashi/skills/damedashi --target antigravity
+
+# GitHub Copilot
+apm install kozyszoo/damedashi/skills/damedashi --target copilot
 ```
+
+For Codex, Antigravity and GitHub Copilot, we have only checked that the command adds the skill. Running a review with the skill is untested there.
 
 ## Usage
 
