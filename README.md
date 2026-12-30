@@ -157,6 +157,10 @@ damedashi learn record <round_dir> res.json
 
 サインインの仕組みと既知の制限は[セキュリティに関する注意事項](docs/security.md)、想定する脅威は[脅威モデル](docs/threat-model.md)を参照してください。[Releases](https://github.com/kozyszoo/damedashi/releases) の wheel を使う場合は、[署名の検証手順](docs/release.md#確かめ方)を参照してください。脆弱性を見つけた場合は、[SECURITY.md](SECURITY.md) の手順で報告してください。
 
+## 共同レビューへのカスタマイズ
+
+公開版は、手元のパソコンで動かすセルフレビュー専用のツールです。複数人で使えるようにカスタマイズすれば、Web 上で共同レビューをしたり、制作物の納品先にレビューを依頼したりすることもできます。公開版のサインインは1人用のため、赤入れ画面の URL はほかの人に渡さないでください。
+
 ## コントリビューション
 
 Issue と Pull Request を受け付けています。開発環境の構築方法は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。

@@ -158,6 +158,10 @@ The server listens on `127.0.0.1` only. Access to private addresses is blocked b
 
 See the [security notes](docs/security.en.md) for how sign-in works and the known limitations, and the [threat model](docs/threat-model.md) (in Japanese) for what is in scope. If you install a wheel from [Releases](https://github.com/kozyszoo/damedashi/releases), see [how to verify its signature](docs/release.md#確かめ方) (in Japanese). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 
+## Customizing for shared reviews
+
+The published version runs on your own computer and is designed for self-review only. If you customize it to support multiple users, you can review together on the web or ask clients to review your work. Sign-in in the published version is designed for one person, so do not share the URL of the annotation screen with anyone else.
+
 ## Contributing
 
 Issues and pull requests are welcome in English or Japanese. See [CONTRIBUTING.md](CONTRIBUTING.md) (in Japanese) for the development setup.
