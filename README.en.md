@@ -23,6 +23,7 @@ A note placed on the image includes its coordinates and, when available, the ele
 
 - macOS or Linux
 - Python 3.11 or later
+- Git
 
 Some sources need additional tools:
 
@@ -36,7 +37,7 @@ Some sources need additional tools:
 
 ## Installation
 
-If `python3 --version` is older than 3.11, install a newer Python and replace `python3` in the first line with, for example, `python3.13`. The `python3` that comes with the Xcode command line tools can be 3.9, and the installation fails with it. Git is also required.
+If your `python3` is older than 3.11, replace `python3` in the first line with, for example, `python3.13`.
 
 ```sh
 python3 -m venv ~/.venv-damedashi
