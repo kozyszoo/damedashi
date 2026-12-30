@@ -64,7 +64,7 @@ apm install kozyszoo/damedashi/skills/damedashi --target antigravity
 apm install kozyszoo/damedashi/skills/damedashi --target copilot
 ```
 
-For Codex, Antigravity and GitHub Copilot, we have only checked that the command adds the skill. Running a review with the skill is untested there.
+With Codex and Antigravity, we have confirmed the full loop on a web page: receiving the notes, fixing the page and checking it again. With GitHub Copilot, we have only confirmed that the command adds the skill; reviewing with it is untested.
 
 ## Usage
 

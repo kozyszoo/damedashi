@@ -63,7 +63,7 @@ apm install kozyszoo/damedashi/skills/damedashi --target antigravity
 apm install kozyszoo/damedashi/skills/damedashi --target copilot
 ```
 
-Codex、Antigravity、GitHub Copilot は、コマンドでスキルが追加されることだけを確認しています。スキルを使った赤入れの動作は未検証です。
+Codex と Antigravity は、Web ページの赤入れを受け取って修正し、再確認するまでの動作を確認しています。GitHub Copilot は、コマンドでスキルが追加されることだけを確認しており、赤入れの動作は未検証です。
 
 ## 使い方
 
