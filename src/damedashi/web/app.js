@@ -356,7 +356,15 @@ $('ok').onclick = () => {
   changed();
 };
 addEventListener('keydown', e => {
-  if (/TEXTAREA|INPUT/.test(e.target.tagName)) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) closeSheet(); return; }
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    if (sent || e.isComposing) return;
+    e.preventDefault();                       // フォーカス中のボタンを一緒に押さない
+    if (e.repeat) return;                     // 押しっぱなしで送信まで進まない
+    if (editing) closeSheet();
+    else if ($('send').style.display === 'block') $('send-go').click();
+    return;
+  }
+  if (/TEXTAREA|INPUT/.test(e.target.tagName)) return;
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); return $('undo').click(); }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = {v:'move', r:'rect', a:'arrow', t:'text'}[e.key.toLowerCase()];
@@ -379,6 +387,7 @@ $('submit').onclick = () => {
   $('send-sum').textContent = `指摘 ${anns.length} 件、OK ${ok.size} ページ。` +
     (unseen.length ? ` 未確認: ${unseen.join(', ')} ページ。` : '') + (open ? ` 前回の指摘で未回答 ${open} 件。` : '');
   $('send').style.display = 'block';
+  $('overall').focus();
 };
 $('send-back').onclick = () => $('send').style.display = 'none';
 $('send-go').onclick = async () => {

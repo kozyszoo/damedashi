@@ -1,4 +1,4 @@
-"""End to end without a browser: capture an image, sign in, save a draft, submit, receive, learn, and compare in round 2.
+"""End to end, without a browser except for the keyboard test: capture an image, sign in, save a draft, submit, receive, learn, and compare in round 2.
 
 Runs a real server in a temporary data folder on a free port. Run with: python -m unittest discover -s tests
 """
@@ -15,7 +15,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from damedashi import review, store
+from damedashi import capture, review, store
+from test_capture import browser_ok
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -155,6 +156,44 @@ class Flow(unittest.TestCase):
         self.cli("logout", "--all")
         self.assertEqual(self.call(urllib.request.build_opener(), link[len(self.base):])[0], 403)
         self.assertEqual(self.call(op2, "/")[0], 403, "sessions are gone")
+
+    @unittest.skipUnless(browser_ok(), "needs Playwright and a browser")
+    def test_send_from_the_keyboard(self):
+        from playwright.sync_api import sync_playwright
+        img = self.dir / "keys.png"
+        img.write_bytes(self.img.read_bytes())
+        req = json.loads(self.cli("request", str(img)).stdout)
+        out = Path(req["round_dir"]) / "out/review.json"
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel=capture.CHANNEL)
+            pg = browser.new_page(viewport={"width": 1200, "height": 800})
+            pg.goto(req["url"])
+            pg.wait_for_selector("#thumbs .th")
+            focused = "document.activeElement.id"
+            pg.keyboard.press("r")
+            box = pg.locator("#cv").bounding_box()
+            pg.mouse.move(box["x"] + 50, box["y"] + 50)
+            pg.mouse.down()
+            pg.mouse.move(box["x"] + 200, box["y"] + 150)
+            pg.mouse.up()
+            self.assertEqual(pg.evaluate(focused), "sh-text")
+            pg.keyboard.type("余白を広く")
+            pg.keyboard.press("Control+Enter")            # closes the note, and does not send
+            self.assertFalse(pg.is_visible("#sheet") or pg.is_visible("#send"))
+            pg.click("#submit")
+            self.assertEqual(pg.evaluate(focused), "overall")
+            pg.keyboard.type("1行目")
+            pg.keyboard.press("Enter")                    # a plain Enter is a new line
+            pg.keyboard.type("2行目")
+            for held in ("repeat", "isComposing"):        # a held key and an unfinished IME conversion do not send
+                pg.evaluate("k => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', ctrlKey: true, bubbles: true, [k]: true}))", held)
+            self.assertTrue(pg.is_enabled("#send-go"))
+            self.assertFalse(out.exists())
+            pg.keyboard.press("Control+Enter")
+            pg.wait_for_selector("text=送信しました")
+            browser.close()
+        sent = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual((sent["overall"], [x["comment"] for x in sent["annotations"]]), ("1行目\n2行目", ["余白を広く"]))
 
     def test_template_file(self):
         """--output writes UTF-8 itself, and record also reads what PowerShell's > makes of the printed one (UTF-16)."""
