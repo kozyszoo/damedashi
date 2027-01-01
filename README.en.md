@@ -6,6 +6,8 @@ damedashi is a CLI tool that works with your web browser. Mark up screenshots of
 
 ![Drawing a box around a button on a web page, adding a comment, and checking the page again after an AI agent has fixed it (screens in Japanese)](docs/assets/demo.gif)
 
+![The annotation screen: page thumbnails on the left, a web page marked up with a box, an arrow and text in the middle, and the list of notes on the right](docs/assets/screen.png)
+
 A note placed on the image includes its coordinates and, when available, the element underneath: a CSS selector for a web page, shapes and text for a PowerPoint slide, or a UI element for an Android app. The agent can use this to find what to change.
 
 > [!NOTE]
