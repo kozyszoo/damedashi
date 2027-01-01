@@ -23,15 +23,11 @@
 AI エージェントに次の文をそのまま渡すと、導入から動作確認までを任せられます。自分で入れる場合は、[インストール](#インストール)の手順に進んでください。
 
 ```text
-このプロジェクトで damedashi を使えるように導入してください。
-手順は https://github.com/kozyszoo/damedashi の README の「インストール」に従ってください。
-
-1. macOS または Linux で、Python 3.11 以上、Git、APM（https://github.com/microsoft/apm）が使えるかを確かめる。足りないものがあれば、入れる前に私に確認する。
-2. 仮想環境に damedashi を入れ、Playwright で Chromium を入れる。
-3. 仮想環境の外でも damedashi コマンドを使えるように、PATH の通ったユーザー用フォルダ（~/.local/bin など）へシンボリックリンクを置く。既存のファイルの上書きや PATH の設定変更が必要なら、先に私に確認する。
-4. このプロジェクトのルートで、今使っているエージェント向けの APM コマンドを実行し、スキルを追加する。
-5. damedashi doctor を実行し、撮影できる対象と、足りないツールを私に伝える。
-6. 動作確認として https://example.com を damedashi request で撮影し、表示された赤入れ画面の URL を私に渡す。
+https://github.com/kozyszoo/damedashi の README の「インストール」に従って、
+damedashi を入れ、このプロジェクトにスキルを追加してください。
+damedashi コマンドは、仮想環境の外でも使えるようにしてください。
+手順にないツールのインストールや、PATH の変更、ファイルの上書きが必要なら、先に確認してください。
+最後に https://example.com を撮影して、赤入れ画面の URL を教えてください。
 ```
 
 導入が済んだら、「index.html に赤入れしたい」のように頼むと、エージェントが赤入れ画面の URL を返します。追加したスキルをエージェントが認識しないときは、エージェントを開き直してください。

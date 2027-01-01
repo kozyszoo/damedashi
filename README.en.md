@@ -24,18 +24,14 @@ A note placed on the image includes its coordinates and, when available, the ele
 Paste this prompt into your AI agent to have it install damedashi and run a test capture. To install it yourself, go to [Installation](#installation).
 
 ```text
-Install damedashi so that I can use it in this project.
-Follow the "Installation" section of https://github.com/kozyszoo/damedashi/blob/main/README.en.md.
-
-1. Check that this is macOS or Linux and that Python 3.11 or later, Git and APM (https://github.com/microsoft/apm) are available. If anything is missing, ask me before you install it.
-2. Install damedashi in a virtual environment, then install Chromium with Playwright.
-3. So that the damedashi command also works outside the virtual environment, put a symbolic link to it in a user directory on PATH, such as ~/.local/bin. Ask me first if this would overwrite a file or change my PATH settings.
-4. From the root of this project, add the skill with the APM command for the agent I am using now.
-5. Run damedashi doctor, then tell me what can be captured and which tools are missing.
-6. To confirm that it works, capture https://example.com with damedashi request and give me the URL of the annotation screen.
+Follow the "Installation" section of https://github.com/kozyszoo/damedashi/blob/main/README.en.md
+to install damedashi and add its skill to this project.
+Make the damedashi command available outside the virtual environment too.
+Ask me first if you need to install tools not covered there, change PATH or overwrite a file.
+Finally, capture https://example.com and give me the URL of the annotation screen.
 ```
 
-Once it is set up, ask for something like "I want to mark up index.html", and the agent will reply with the URL of the annotation screen. If the agent does not recognize the new skill, restart it.
+Once it is set up, say something like "I want to mark up index.html", and the agent will reply with the URL of the annotation screen. If the agent does not recognize the new skill, restart it.
 
 ## Requirements
 
