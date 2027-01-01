@@ -30,14 +30,19 @@ class FolderServer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             (d / "site").mkdir()
-            (d / "site/a.html").write_text("ok")
-            (d / "site/.env").write_text("SECRET")
-            (d / "outside.txt").write_text("outside")
-            (d / "site/link.txt").symlink_to(d / "outside.txt")
+            (d / "site/a.html").write_text("ok", encoding="utf-8")
+            (d / "site/.env").write_text("SECRET", encoding="utf-8")
+            (d / "outside.txt").write_text("outside", encoding="utf-8")
+            try:
+                (d / "site/link.html").symlink_to(d / "outside.txt")
+            except OSError:                              # Windows without the right to make links: the path is then just missing
+                pass
+            (d / "site/app.js").write_text("1", encoding="utf-8")
             with capture.folder_server(d / "site") as base:
                 get = lambda p: urllib.request.urlopen(base + p, timeout=5).read()
                 self.assertEqual(get("/a.html"), b"ok")
-                for p in ("/.env", "/link.txt", "/../outside.txt", "/"):
+                self.assertEqual(urllib.request.urlopen(base + "/app.js", timeout=5).headers.get_content_type(), "text/javascript")
+                for p in ("/.env", "/link.html", "/../outside.txt", "/..%5coutside.txt", "/.env::$DATA", "/ENV~1", "/"):
                     with self.assertRaises(urllib.error.HTTPError, msg=p):
                         get(p)
 
@@ -145,8 +150,8 @@ class Browser(unittest.TestCase):
 
     def test_local_html_cannot_read_files_outside(self):
         (self.dir / "site").mkdir()
-        (self.dir / "secret.txt").write_text("SECRET")
-        (self.dir / "site/page.html").write_text('<h1 id="t">x</h1><img src="file:///etc/hosts"><iframe src="../secret.txt"></iframe>')
+        (self.dir / "secret.txt").write_text("SECRET", encoding="utf-8")
+        (self.dir / "site/page.html").write_text('<h1 id="t">x</h1><img src="file:///etc/hosts"><iframe src="../secret.txt"></iframe>', encoding="utf-8")
         pages = capture.Pages(self.dir / "p")
         self.assertEqual(capture.add_source(pages, str(self.dir / "site/page.html"), ("desktop",), None), "web")
         texts = " ".join(s["text"] for s in pages.shapes[1])
@@ -217,7 +222,7 @@ class Browser(unittest.TestCase):
             "<!doctype html><style>body{margin:0}.menu{display:flex;gap:20px;padding:40px}"
             ".card{width:300px;height:260px;border:1px solid #ccc;padding:20px;box-sizing:border-box}"
             "h3{margin:0;height:30px}button{display:block;width:120px;height:40px}</style>"
-            f'<div class="menu">{card * 3}</div>')
+            f'<div class="menu">{card * 3}</div>', encoding="utf-8")
         pages = capture.Pages(self.dir / "p")
         capture.add_source(pages, str(self.dir / "shop.html"), ("desktop",), None)
         shapes, (w, h) = pages.shapes[1], (1440, 900)

@@ -32,14 +32,29 @@ def die(msg):
     sys.exit(f"damedashi: {msg}")
 
 
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # the system proxy is not for our own server
+
+
 def ping():
     cfg = config.current()
     req = urllib.request.Request(f"http://127.0.0.1:{cfg.port}/ping", headers={"Host": f"127.0.0.1:{cfg.port}"})
     try:
-        with urllib.request.urlopen(req, timeout=2) as r:
+        with DIRECT.open(req, timeout=2) as r:
             return r.read().decode(errors="replace")
     except Exception:
         return None
+
+
+def elsewhere():
+    """On Windows a running program's current folder cannot be renamed or deleted, so the server must not stay in the user's project.
+    Relative settings are passed on as absolute ones, because they would mean something else from another folder."""
+    if not store.WINDOWS:
+        return {}
+    cfg, env = config.current(), dict(os.environ)
+    env["DAMEDASHI_HOME"], env["DAMEDASHI_RULES_DIR"] = str(cfg.home), str(cfg.rules)
+    if env.get("PYTHONPATH"):
+        env["PYTHONPATH"] = os.pathsep.join(os.path.abspath(p) for p in env["PYTHONPATH"].split(os.pathsep) if p)
+    return {"cwd": cfg.home, "env": env}
 
 
 def ensure_server():
@@ -52,9 +67,12 @@ def ensure_server():
     if got is not None:
         die(f"port {config.current().port} is used by another server ({got[:40]!r}). Set DAMEDASHI_PORT to a free port")
     log = store.home() / "server.log"
-    store.home().mkdir(parents=True, exist_ok=True)
-    with open(log, "a") as f:
-        subprocess.Popen([sys.executable, "-m", "damedashi", "serve"], stdout=f, stderr=f, stdin=subprocess.DEVNULL, start_new_session=True)
+    store.private_dir(store.home())
+    # the server outlives this command: on Windows, without a window and not stopped by Ctrl+C in this one
+    apart = ({"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if store.WINDOWS
+             else {"start_new_session": True})
+    with open(log, "a", encoding="utf-8") as f:
+        subprocess.Popen([sys.executable, "-m", "damedashi", "serve"], stdout=f, stderr=f, stdin=subprocess.DEVNULL, **apart, **elsewhere())
     for _ in range(30):
         time.sleep(0.3)
         if ping() == want:
@@ -109,7 +127,7 @@ def request(a):
             die(f"symbolic links are not accepted; pass the real file: {s}")
     sources = [s if s.startswith(("http://", "https://")) else str(Path(s).resolve()) for s in a.sources]
     name, base, shown = target_of(a, sources)
-    base.mkdir(parents=True, exist_ok=True)
+    store.private_dir(base)
     with store.locked(base):
         create(a, sources, name, base, shown)
 
@@ -127,10 +145,10 @@ def create(a, sources, name, base, shown):
                 die(f"a request for the same target is still open (id {waiting}). Wait with `damedashi receive {waiting} --wait`, or add --new")
     n = (done[-1] + 1) if done else 1
     rdir = base / f"r{n:02d}"
-    rdir.mkdir(parents=True)
+    rdir.mkdir(mode=0o700)
     ignore = base / ".gitignore"
     if not ignore.exists():
-        ignore.write_text("*\n")          # keep captures out of git
+        ignore.write_text("*\n", encoding="utf-8")          # keep captures out of git
     try:
         pages = capture.Pages(rdir / "pages")
         kind = take(pages, a, sources)
@@ -150,7 +168,7 @@ def create(a, sources, name, base, shown):
         if Path(item["rdir"]).parent == base and item["status"] == "waiting":
             cancel(item["id"])
     rid = secrets.token_hex(6)
-    (store.home() / "requests").mkdir(parents=True, exist_ok=True)
+    store.private_dir(store.home() / "requests")
     store.write_json(store.request_path(rid), {"id": rid, "rdir": str(rdir), "title": name, "kind": kind, "round": n, "pages": pages.n,
                                                "project": Path.cwd().name, "created": time.strftime("%Y-%m-%dT%H:%M:%S")})
     ensure_server()
@@ -210,12 +228,13 @@ def done(rid):
 
 def doctor():
     import importlib.util
+    from .capture import soffice
     checks = [("Pillow (images)", importlib.util.find_spec("PIL") is not None),
               ("playwright (web pages, Markdown; the browser itself: playwright install chromium)", importlib.util.find_spec("playwright") is not None),
               ("Markdown (Markdown files)", importlib.util.find_spec("markdown") is not None),
               ("pdftoppm (PDF pages; Poppler)", bool(shutil.which("pdftoppm"))),
               ("pdftotext (PDF text; Poppler)", bool(shutil.which("pdftotext"))),
-              ("soffice (Office files; LibreOffice)", bool(shutil.which("soffice"))),
+              ("soffice (Office files; LibreOffice)", bool(soffice())),
               ("adb (Android)", bool(shutil.which("adb"))),
               ("xcrun (iOS simulator)", bool(shutil.which("xcrun"))),
               ("Quartz (Mac windows; pyobjc)", importlib.util.find_spec("Quartz") is not None)]
@@ -223,6 +242,14 @@ def doctor():
         print(f"{'ok ' if ok else '-- '} {name}")
     cfg = config.current()
     print(f"data: {cfg.home}\nport: {cfg.port}\npublic_url: {cfg.public_url or '(none)'}\nlang: {cfg.lang}\nserver: {ping() or 'not running'}")
+
+
+def use_utf8():
+    """Windows writes redirected output in an old code page, which cannot hold every character. Agents read UTF-8."""
+    if store.WINDOWS:
+        for s in (sys.stdout, sys.stderr):
+            if hasattr(s, "reconfigure"):
+                s.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def main(argv=None):
@@ -267,6 +294,7 @@ def main(argv=None):
     sub.add_parser("doctor")
     p = sub.add_parser("learn", add_help=False)
     p.add_argument("rest", nargs=argparse.REMAINDER)
+    use_utf8()
     a = ap.parse_args(argv)
     store.keep_private()
     if a.cmd == "learn":
@@ -284,12 +312,12 @@ def main(argv=None):
             die(f"{into} is not empty")
         tmp = into.parent / f".{into.name}.tmp-{secrets.token_hex(4)}"
         try:
-            pages = capture.Pages(tmp)
+            pages = capture.Pages(store.private_dir(tmp))
             kind = take(pages, a, a.sources)
             store.write_json(tmp / "kind.json", kind, version=False)
             if into.exists():
                 into.rmdir()
-            tmp.rename(into)
+            store.steady(lambda: tmp.rename(into))
         except capture.CaptureError as e:
             die(str(e))
         finally:
@@ -319,8 +347,11 @@ def main(argv=None):
         return print(f"signed out {auth.logout_all()} session(s)")
     if a.cmd == "windows":
         from . import capture
-        for w in capture.mac_windows():
-            print(f"{w['app']}\t{w['w']}x{w['h']}\t{w['title']}")
+        try:
+            for w in capture.mac_windows():
+                print(f"{w['app']}\t{w['w']}x{w['h']}\t{w['title']}")
+        except capture.CaptureError as e:
+            die(str(e))
         return
     if a.cmd == "login":
         from . import capture

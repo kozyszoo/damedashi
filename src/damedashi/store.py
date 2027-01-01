@@ -5,14 +5,21 @@ Layout under the data home (compatible with the files the original visual-review
   <round dir>/           meta.json, elements.json, pages/pNNN.png, draft.json, submitted.json, out/, resolution.json
 """
 import contextlib
-import fcntl
+import errno
 import json
 import os
 import re
 import threading
+import time
 from pathlib import Path
 
 from . import SCHEMA, config
+
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import msvcrt
+else:
+    import fcntl
 
 STATUSES = ("waiting", "submitted", "resolved", "cancelled", "missing")
 RID = re.compile(r"[a-z0-9]{1,32}")
@@ -28,12 +35,57 @@ def keep_private():
     os.umask(0o077)
 
 
+def private_dir(path) -> Path:
+    """Create a folder and its missing parents for this user only. Windows has no umask: there, mkdir with exactly this mode
+    gives each new folder an access list with the user, SYSTEM and Administrators, and what is made inside inherits it."""
+    path = Path(path)
+    for d in [*reversed(path.parents), path]:
+        if not d.exists():
+            d.mkdir(mode=0o700, exist_ok=True)
+    return path
+
+
+def steady(action, seconds=3.0):
+    """Run a file operation. Windows refuses to replace, move or delete a file that another thread, process or virus scanner
+    has open at that moment, so try again for a short while there."""
+    end = time.monotonic() + (seconds if WINDOWS else 0)
+    while True:
+        try:
+            return action()
+        except PermissionError:
+            if time.monotonic() >= end:
+                raise
+            time.sleep(0.02)
+
+
+def _lock(f):
+    if not WINDOWS:
+        return fcntl.flock(f, fcntl.LOCK_EX)
+    while True:                            # msvcrt's own waiting mode gives up after ten tries
+        try:
+            f.seek(0)
+            return msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as e:
+            if e.errno not in (errno.EACCES, errno.EDEADLK):
+                raise
+            time.sleep(0.05)
+
+
+def _unlock(f):
+    if WINDOWS:                            # elsewhere closing the file releases the lock
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 @contextlib.contextmanager
 def locked(directory):
     """Exclusive lock on a folder, shared by the server and the CLI."""
-    with open(Path(directory) / ".lock", "w") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        yield
+    with open(Path(directory) / ".lock", "ab") as f:      # never truncated: Windows refuses that while another process holds it
+        _lock(f)
+        try:
+            yield
+        finally:
+            _unlock(f)
 
 
 def write_json(path, obj, version=True):
@@ -42,13 +94,13 @@ def write_json(path, obj, version=True):
         obj = {"v": SCHEMA, **obj}
     tmp = Path(f"{path}.{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(path)
+    steady(lambda: tmp.replace(path))
 
 
 def read_json(path, default=None):
     p = Path(path)
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        return json.loads(steady(lambda: p.read_text(encoding="utf-8")))
     except FileNotFoundError:
         return default
 

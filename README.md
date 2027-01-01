@@ -37,7 +37,7 @@ damedashi コマンドは、仮想環境の外でも使えるようにしてく�
 
 ## 動作環境
 
-- macOS または Linux
+- macOS、Linux、または Windows
 - Python 3.11 以上
 - Git
 
@@ -55,6 +55,8 @@ damedashi コマンドは、仮想環境の外でも使えるようにしてく�
 
 ### 1. damedashi を入れる
 
+#### macOS・Linux
+
 先に、`python3` のバージョンが 3.11 以上かを確かめます。
 
 ```sh
@@ -69,6 +71,19 @@ source ~/.venv-damedashi/bin/activate
 pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi.git"
 playwright install chromium
 ```
+
+#### Windows
+
+PowerShell で実行します。先に、`py -3 --version` で Python のバージョンが 3.11 以上かを確かめてください。
+
+```powershell
+py -3 -m venv "$HOME\.venv-damedashi"
+$env:Path = "$HOME\.venv-damedashi\Scripts;$env:Path"
+pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi.git"
+playwright install chromium
+```
+
+2行目の設定は、そのウィンドウを閉じるまで有効です。次に開いたときは、2行目だけをもう一度実行してください。Windows では、Android の画面の撮影と、次の「エージェントのスキルを入れる」の手順は未検証です。
 
 ### 2. エージェントのスキルを入れる
 
@@ -137,7 +152,7 @@ damedashi receive <id> --wait
 `receive` が出力した `round_dir` を指定して、記録用のテンプレートを作成します。
 
 ```sh
-damedashi learn template <round_dir> > res.json
+damedashi learn template <round_dir> --output res.json
 ```
 
 各指摘の `done` に対応内容を書き、今後も適用するルールは `rule` に、今回だけの対応は `oneoff` にその理由を書きます。赤入れ画面で「今後も守る」を選んだ指摘には、`rule` が必要です。
@@ -172,7 +187,7 @@ damedashi learn record <round_dir> res.json
 |---|---|
 | `DAMEDASHI_LANG` | 出力の言語。`ja`（デフォルト）または `en` |
 | `DAMEDASHI_PORT` | サーバーのポート番号。デフォルトは `4331` |
-| `DAMEDASHI_HOME` | データの保存先。デフォルトは `$XDG_DATA_HOME/damedashi`、`XDG_DATA_HOME` が未設定の場合は `~/.local/share/damedashi` |
+| `DAMEDASHI_HOME` | データの保存先。デフォルトは `$XDG_DATA_HOME/damedashi`、`XDG_DATA_HOME` が未設定の場合は `~/.local/share/damedashi`（Windows は `%LOCALAPPDATA%\damedashi`） |
 | `DAMEDASHI_RULES_DIR` | ルール（`SKILL.md`）の保存先。デフォルトは `DAMEDASHI_HOME` の `rules/` |
 | `DAMEDASHI_PUBLIC_URL` | リバースプロキシ経由で別の端末から使う場合の公開 URL |
 

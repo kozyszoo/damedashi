@@ -22,7 +22,7 @@ class Submit(unittest.TestCase):
         Image.new("RGB", (400, 300), "white").save(self.rdir / "pages/p001.png")
         store.write_json(self.rdir / "meta.json", {"source": "x.png", "kind": "app", "round": 1, "pages": 1, "deck": "deck"})
         (self.rdir / "out").mkdir()
-        (self.rdir / "out/review.json").write_text('{"old": true}')
+        (self.rdir / "out/review.json").write_text('{"old": true}', encoding="utf-8")
         self.body = {"annotations": [{"id": 1, "page": 1, "type": "rect", "x1": 1, "y1": 1, "x2": 50, "y2": 50, "comment": "c"}],
                      "ok_pages": [], "overall": ""}
 
@@ -40,7 +40,7 @@ class Submit(unittest.TestCase):
             return real(path, *a, **k)
         with mock.patch.object(store, "write_json", boom), self.assertRaises(OSError):
             review.submit(self.rdir, self.body)
-        self.assertEqual(json.loads((self.rdir / "out/review.json").read_text()), {"old": True})
+        self.assertEqual(json.loads((self.rdir / "out/review.json").read_text(encoding="utf-8")), {"old": True})
         self.assertFalse((self.rdir / "submitted.json").exists())
         self.assertEqual([p.name for p in self.rdir.iterdir() if p.name.startswith(".out")], [])
 
@@ -87,7 +87,7 @@ class Learn(unittest.TestCase):
                 "kind": "slide", "annotations": [{"id": 1, "page": 1, "type": "rect"}, {"id": 2, "page": 2, "type": "rect"}]})
             store.write_json(rdir / "submitted.json", {"at": "x"})
             res = {"items": [{"id": i, "action": "fixed", "done": "d", "rule": {"new": f"決まり{i}"}} for i in (1, 2)]}
-            (d / "res.json").write_text(json.dumps(res, ensure_ascii=False))
+            (d / "res.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
             calls = []
 
             def flaky(rules, rows):

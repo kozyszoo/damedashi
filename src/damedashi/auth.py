@@ -20,7 +20,7 @@ SESSION_TTL = 30 * 24 * 3600
 
 def _dir(kind) -> Path:
     d = config.current().home / "auth" / kind
-    d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    store.private_dir(d)
     os.chmod(d.parent, 0o700)
     os.chmod(d, 0o700)
     return d
@@ -60,13 +60,13 @@ def redeem(code: str):
     f = _dir("codes") / f"{_h(code)}.json"
     claimed = f.with_suffix(f".used-{secrets.token_hex(4)}")
     try:
-        f.rename(claimed)                 # only one request can win the rename
+        store.steady(lambda: f.rename(claimed))      # only one request can win the rename
     except FileNotFoundError:
         return None
     try:
         rec = store.read_json(claimed) or {}
     finally:
-        claimed.unlink(missing_ok=True)
+        store.steady(lambda: claimed.unlink(missing_ok=True))
     return rec.get("path", "/") if rec.get("expires", 0) > time.time() else None
 
 
@@ -87,10 +87,10 @@ def logout_all() -> int:
     """Delete every session and every unused sign-in code."""
     with store.locked(_dir("sessions")):
         for f in _dir("codes").glob("*"):
-            f.unlink(missing_ok=True)
+            store.steady(lambda: f.unlink(missing_ok=True))
         n = 0
         for f in _dir("sessions").glob("*.json"):
-            f.unlink(missing_ok=True)
+            store.steady(lambda: f.unlink(missing_ok=True))
             n += 1
     return n
 
@@ -101,7 +101,7 @@ def sweep():
         for f in _dir(kind).glob("*.json"):
             rec = store.read_json(f) or {}
             if rec.get("expires", 0) <= now:
-                f.unlink(missing_ok=True)
+                store.steady(lambda: f.unlink(missing_ok=True))
 
 
 def cookie_name(secure: bool) -> str:

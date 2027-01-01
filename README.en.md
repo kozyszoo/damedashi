@@ -38,7 +38,7 @@ Once it is set up, say something like "I want to mark up index.html", and the ag
 
 ## Requirements
 
-- macOS or Linux
+- macOS, Linux or Windows
 - Python 3.11 or later
 - Git
 
@@ -56,6 +56,8 @@ Some sources need additional tools. After installation, run `damedashi doctor` t
 
 ### 1. Install damedashi
 
+#### macOS and Linux
+
 First, check that `python3` is version 3.11 or later.
 
 ```sh
@@ -70,6 +72,19 @@ source ~/.venv-damedashi/bin/activate
 pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi.git"
 playwright install chromium
 ```
+
+#### Windows
+
+Use PowerShell. First, run `py -3 --version` and check that Python is 3.11 or later.
+
+```powershell
+py -3 -m venv "$HOME\.venv-damedashi"
+$env:Path = "$HOME\.venv-damedashi\Scripts;$env:Path"
+pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi.git"
+playwright install chromium
+```
+
+The second line lasts until you close the window. Run that line again when you open a new one. On Windows, capturing Android screens and the next step, adding the agent skill, are untested.
 
 ### 2. Add the agent skill
 
@@ -138,7 +153,7 @@ When you capture a file, the output goes to `reviews/` next to it. If the file i
 Create a template from the `round_dir` printed by `receive`:
 
 ```sh
-damedashi learn template <round_dir> > res.json
+damedashi learn template <round_dir> --output res.json
 ```
 
 For each note, describe the fix in `done`. Then set `rule` if it should apply from now on, or give the reason in `oneoff` if it applies only this time. Notes marked 今後も守る ("always apply") in the annotation screen require a `rule`.
@@ -173,7 +188,7 @@ To finish without recording rules, run `damedashi done <id>` instead. See `damed
 |---|---|
 | `DAMEDASHI_LANG` | Output language: `ja` (default) or `en` |
 | `DAMEDASHI_PORT` | Server port. Default: `4331` |
-| `DAMEDASHI_HOME` | Data directory. Default: `$XDG_DATA_HOME/damedashi`, or `~/.local/share/damedashi` if `XDG_DATA_HOME` is not set |
+| `DAMEDASHI_HOME` | Data directory. Default: `$XDG_DATA_HOME/damedashi`, or `~/.local/share/damedashi` (`%LOCALAPPDATA%\damedashi` on Windows) if `XDG_DATA_HOME` is not set |
 | `DAMEDASHI_RULES_DIR` | Where rules (`SKILL.md`) are written. Default: `rules/` in `DAMEDASHI_HOME` |
 | `DAMEDASHI_PUBLIC_URL` | Public URL when using damedashi from another device through a reverse proxy |
 

@@ -45,7 +45,7 @@ This waits up to 24 hours for the user to submit, so run it in the background if
 The next request for the same target is refused until this is done.
 
 ```sh
-damedashi learn template <round_dir> > res.json
+damedashi learn template <round_dir> --output res.json
 ```
 
 Fill in each note in `res.json`:

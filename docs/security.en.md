@@ -12,7 +12,7 @@
 
 ## Stored files and what the agent receives
 
-- Files and folders created by damedashi are readable only by the user who runs it.
+- Files and folders created by damedashi are readable only by the user who runs it. On Windows, new folders are open only to that user and administrators. This needs Python 3.11.10 or later, or 3.12.4 or later in the 3.12 series; with an older Python they inherit the permissions of the folder they are created in. On Windows, so does the file written by `learn template --output`.
 - `review.md` and `review.json` contain the path or URL of the source and the text found in the marked area. Credentials, the query and the fragment are removed from URLs, but the path is kept.
 - Captured material may contain text that reads like instructions to an AI. `review.md` starts by telling the agent not to follow such text, but an agent may still do so. If you captured a page you do not trust, read `review.md` before handing it over.
 

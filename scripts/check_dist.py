@@ -12,7 +12,7 @@ from pathlib import Path
 
 MODULES = ["__init__", "__main__", "auth", "capture", "cli", "config", "i18n", "learn", "netpolicy", "review", "server", "store"]
 WEB = ["app.html", "app.css", "app.js", "list.css"]
-TESTS = ["test_capture", "test_flow", "test_netpolicy", "test_review"]
+TESTS = ["test_capture", "test_documents", "test_flow", "test_netpolicy", "test_review", "test_store"]
 WHEEL = {f"damedashi/{m}.py" for m in MODULES} | {f"damedashi/web/{w}" for w in WEB}
 WHEEL_META = {"METADATA", "WHEEL", "RECORD", "entry_points.txt", "top_level.txt", "licenses/LICENSE"}
 SDIST = ({"PKG-INFO", "setup.cfg", "pyproject.toml", "README.md", "LICENSE"} | {f"src/{p}" for p in WHEEL}

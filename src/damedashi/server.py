@@ -256,13 +256,23 @@ def read_body(sock, stream, length, deadline=60):
     return b"".join(parts)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = not store.WINDOWS      # on Windows this option would let a second program take the same port
+
+    def server_bind(self):
+        if store.WINDOWS:
+            import socket
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def serve():
     import os
     cfg = config.current()
-    store.home().mkdir(parents=True, exist_ok=True)
-    (store.home() / "server.pid").write_text(str(os.getpid()))
+    store.private_dir(store.home())
+    srv = Server(("127.0.0.1", cfg.port), H)      # fails here when the port is taken, and the running server keeps its pid file
+    (store.home() / "server.pid").write_text(str(os.getpid()), encoding="utf-8")
     auth.sweep()
-    srv = ThreadingHTTPServer(("127.0.0.1", cfg.port), H)
-    srv.daemon_threads = True
     print(f"damedashi: http://127.0.0.1:{cfg.port}/ (data: {cfg.home})", file=sys.stderr, flush=True)
     srv.serve_forever()

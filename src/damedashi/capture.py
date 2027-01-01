@@ -39,7 +39,7 @@ OFFICE = (".docx", ".doc", ".odt", ".rtf", ".txt", ".xlsx", ".xls", ".ods", ".cs
 
 
 def run(cmd, **kw):
-    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    r = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", **kw)
     if r.returncode != 0:
         fail(f"失敗: {' '.join(map(str, cmd))}\n{r.stderr[-2000:]}")
     return r.stdout
@@ -179,6 +179,13 @@ def reason(e):
     return m[1] if m else type(e).__name__
 
 
+def shown(path):
+    """A program's path the way a person types it in the shell (PowerShell on Windows, where a quoted path needs &)."""
+    if os.name != "nt":
+        return shlex.quote(path)
+    return path if re.fullmatch(r"[\w:\\.\-]+", path) else "& '" + path.replace("'", "''") + "'"
+
+
 def launch(p, profile_path=None, **opts):
     """Start the browser (with a saved profile when profile_path is given). A browser that is missing is explained in one line."""
     from playwright.sync_api import Error as PlaywrightError
@@ -193,7 +200,7 @@ def launch(p, profile_path=None, **opts):
         from .i18n import t
         if CHANNEL:
             fail(t("err.no_channel", channel=CHANNEL))
-        fail(t("err.no_browser", command=f"{shlex.quote(sys.executable)} -m playwright install chromium"))
+        fail(t("err.no_browser", command=f"{shown(sys.executable)} -m playwright install chromium"))
 
 
 class Pages:
@@ -263,9 +270,15 @@ def add_pdf(pages, pdf, shapes=None):
             pages.add(p, texts[i] if i < len(texts) else [], shapes[i] if shapes else [])
 
 
+def soffice():
+    """The LibreOffice command, or None. Its Windows installer does not add it to PATH."""
+    places = [Path(os.environ[k]) / "LibreOffice/program/soffice.com" for k in ("ProgramFiles", "ProgramFiles(x86)") if os.environ.get(k)]
+    return shutil.which("soffice") or next((str(p) for p in places if p.is_file()), None)
+
+
 def office_pdf(source, d):
-    soffice = shutil.which("soffice") or fail("LibreOffice（soffice）がありません")
-    run([soffice, "--headless", f"-env:UserInstallation=file://{d}/lo", "--convert-to", "pdf", "--outdir", str(d), str(source)], timeout=300)
+    command = soffice() or fail("LibreOffice（soffice）がありません")
+    run([command, "--headless", f"-env:UserInstallation={(Path(d) / 'lo').as_uri()}", "--convert-to", "pdf", "--outdir", str(d), str(source)], timeout=300)
     pdf = Path(d) / (Path(source).stem + ".pdf")
     if not pdf.exists():
         fail("PDF への変換に失敗しました")
@@ -278,7 +291,7 @@ def markdown_pdf(source, d):
     import markdown
     from playwright.sync_api import sync_playwright
     body = markdown.markdown(Path(source).read_text(encoding="utf-8"), extensions=["tables", "fenced_code", "toc", "sane_lists"])
-    css = ("body{font:11pt/1.75 'Hiragino Sans','Noto Sans CJK JP',sans-serif;color:#1d2330}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}"
+    css = ("body{font:11pt/1.75 'Hiragino Sans','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif;color:#1d2330}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}"
            "img{max-width:100%}pre{background:#f4f5f7;padding:8px;white-space:pre-wrap}code{font-size:.92em}")
     pdf = Path(d) / "doc.pdf"
     with folder_server(Path(source).parent) as base, sync_playwright() as p:
@@ -298,7 +311,7 @@ def markdown_pdf(source, d):
 # ---------- Web ページ・Web アプリ ----------
 
 FONTS = ("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-         "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc")
+         "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc", "C:/Windows/Fonts/YuGothB.ttc", "C:/Windows/Fonts/meiryob.ttc")
 
 
 def label_font(size):
@@ -518,6 +531,12 @@ WEB_ASSETS = {".html", ".htm", ".css", ".js", ".mjs", ".png", ".jpg", ".jpeg", "
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    # Windows takes other types from its registry, where .js can be plain text, and a browser does not run that as a module
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".html": "text/html", ".htm": "text/html", ".css": "text/css",
+                      ".js": "text/javascript", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
+                      ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif", ".ico": "image/x-icon",
+                      ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf", ".mp4": "video/mp4", ".webm": "video/webm"}
+
     def log_message(self, *a):
         pass
 
@@ -634,7 +653,13 @@ def login(url, profile, named_local=False):
 
 # ---------- ネイティブアプリ ----------
 
+def mac_only(what):
+    if sys.platform != "darwin":
+        fail(f"{what} は macOS だけで使えます")
+
+
 def mac_windows():
+    mac_only("ウィンドウの撮影")
     import Quartz
     infos = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements, Quartz.kCGNullWindowID)
     out = []
@@ -648,6 +673,7 @@ def mac_windows():
 
 def mac(pages, app, title=None, window_id=None):
     """指定したアプリのウィンドウ1枚だけを撮る（画面全体は撮らない）。"""
+    mac_only("--mac")
     import Quartz
     if (Quartz.CGSessionCopyCurrentDictionary() or {}).get("CGSSessionScreenIsLocked"):
         fail("Mac の画面がロックされているので撮れません。ロックを解除してから撮ってください")
@@ -693,6 +719,7 @@ def android(pages, serial=None):
 
 
 def ios_sim(pages):
+    mac_only("--ios-sim")
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "s.png"
         run(["xcrun", "simctl", "io", "booted", "screenshot", str(f)], timeout=60)
@@ -741,7 +768,7 @@ def add_source(pages, source, viewports, profile, forced_kind=None, named_local=
         return "web"
     if not path.is_file():
         fail(f"通常のファイルではありません: {path}")
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:      # LibreOffice may still hold its profile on Windows
         if ext == ".pdf":
             add_pdf(pages, path)
             from PIL import Image

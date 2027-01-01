@@ -1,6 +1,6 @@
 """Record how each note was handled, and rebuild the fix rules learned from the notes. Standard library only.
 
-  damedashi learn template <round dir>          print a resolution.json skeleton
+  damedashi learn template <round dir> [--output F]   write a resolution.json skeleton (printed without --output)
   damedashi learn record <round dir> <json>     record and learn (page_kinds.json splits a request that mixes documents and screens)
   damedashi learn list [--kind K]               rules and counts
   damedashi learn retire <R id> --reason "..."  stop a rule that was learned by mistake
@@ -11,10 +11,10 @@ Rules live in <rules_dir>/<slide|doc|ui>-fix-rules/ (rules_dir defaults to <data
 an existing SKILL.md that damedashi did not generate is not overwritten without --force.
 """
 import argparse
-import contextlib, fcntl, json, re, sys, time
+import contextlib, json, re, sys, time
 from pathlib import Path
 
-from . import config
+from . import config, store
 
 MARK = "<!-- damedashi:generated -->"
 FORCE = False
@@ -44,10 +44,19 @@ def read(path, default):
     return json.loads(Path(path).read_text(encoding="utf-8")) if Path(path).exists() else default
 
 
+def read_filled(path):
+    """The resolution file a person or an agent filled in. Windows editors and PowerShell's > may save it as UTF-16 or with a byte order mark."""
+    p = Path(path)
+    if not p.exists():
+        return None
+    raw = p.read_bytes()
+    return json.loads(raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"))
+
+
 def write(path, text):
     tmp = Path(str(path) + ".tmp")
     tmp.write_text(text, encoding="utf-8")
-    tmp.replace(path)
+    store.steady(lambda: tmp.replace(path))
 
 
 def log_rows():
@@ -140,14 +149,20 @@ def own_review(rdir):
     return res
 
 
-def template(rdir):
+def template(rdir, output=None):
     res = own_review(rdir)
     meta = read(rdir / "meta.json", {})
     pk = page_kinds(rdir, meta)
     items = [{"id": a["id"], "comment": a.get("comment", ""), "action": "fixed", "done": "", "rule": None, "oneoff": ""}
              | ({"kind": pk.get(a["page"], meta.get("kind", "slide"))} if pk else {})
              for a in res["annotations"]]
-    print(json.dumps({"items": items, "overall_rules": []}, ensure_ascii=False, indent=1))
+    text = json.dumps({"items": items, "overall_rules": []}, ensure_ascii=False, indent=1)
+    if not output:
+        return print(text)
+    if Path(output).exists():
+        die(f"{output} はもうあります。別の名前にするか、先に消してください")
+    Path(output).write_text(text + "\n", encoding="utf-8")
+    print(f"wrote {output}")
 
 
 def write_group(grp, rules, rows, new):
@@ -210,7 +225,7 @@ def record(rdir, path):
     res = own_review(rdir)
     if (rdir / "resolution.json").exists():
         die("この回は記録済みです")
-    data = read(path, None) or die(f"読めません: {path}")
+    data = read_filled(path) or die(f"読めません: {path}")
     meta = read(rdir / "meta.json", {})
     base_kind = meta.get("kind", "slide")
     pk = page_kinds(rdir, meta)
@@ -273,9 +288,7 @@ def record(rdir, path):
     with contextlib.ExitStack() as stack:
         for grp, part in sorted(parts.items()):          # always lock in the same order
             use(grp)
-            ROOT.joinpath("data").mkdir(parents=True, exist_ok=True)
-            lock = stack.enter_context(open(ROOT / "data/.lock", "w"))      # 別のセッションと同時に書かない
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            stack.enter_context(store.locked(store.private_dir(ROOT / "data")))      # 別のセッションと同時に書かない
             rules, rows, new = read(RULES, []), log_rows(), []
             for aid in part["anns"]:
                 a, it = anns[aid], items[aid]
@@ -325,6 +338,7 @@ def main(argv=None):
     ap.add_argument("cmd", choices=["template", "record", "list", "retire", "merge", "build"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--reason")
+    ap.add_argument("--output", help="template: write a UTF-8 file instead of printing (the same in every shell)")
     ap.add_argument("--kind", choices=list(KIND), default="slide")
     ap.add_argument("--force", action="store_true", help="overwrite a SKILL.md that damedashi did not generate")
     a = ap.parse_args(argv)
@@ -332,14 +346,12 @@ def main(argv=None):
     if a.cmd in ("template", "record") and len(a.args) != (1 if a.cmd == "template" else 2):
         die(f"usage: damedashi learn {a.cmd} <round dir>{' <resolution.json>' if a.cmd == 'record' else ''}")
     if a.cmd == "template":
-        return template(Path(a.args[0]).resolve())
+        return template(Path(a.args[0]).resolve(), a.output)
     if a.cmd == "record":      # 種類ごとの置き場所の選び方とロックは record の中（ページごとに分けるため）
         return record(Path(a.args[0]).resolve(), a.args[1])
     use(a.kind)
     check_skill()
-    (ROOT / "data").mkdir(parents=True, exist_ok=True)
-    with open(ROOT / "data/.lock", "w") as lock:      # 別のセッションと同時に書かない
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with store.locked(store.private_dir(ROOT / "data")):      # 別のセッションと同時に書かない
         rules, rows = read(RULES, []), log_rows()
         if a.cmd == "list":
             for r in rules:

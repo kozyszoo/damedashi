@@ -223,17 +223,17 @@ def submit(rdir, body):
         if out.is_symlink():
             raise ValueError("out is a symbolic link")
         if out.exists():
-            out.rename(old)            # an out/ without submitted.json is a leftover of an interrupted submission
-        tmp.rename(out)
+            store.steady(lambda: out.rename(old))            # an out/ without submitted.json is a leftover of an interrupted submission
+        store.steady(lambda: tmp.rename(out))
         placed = True
         # the saved draft is kept as it was; submitted.json is the last write and makes the round final
         store.write_json(rdir / "submitted.json", {"at": result["submitted_at"], "annotations": len(notes)})
     except BaseException:
         (rdir / "submitted.json").unlink(missing_ok=True)
         if placed:
-            shutil.rmtree(out, ignore_errors=True)
+            store.steady(lambda: out.rename(tmp))      # moved away first: a file that is open cannot be deleted on Windows
         if old.exists():
-            old.rename(out)
+            store.steady(lambda: old.rename(out))
         raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

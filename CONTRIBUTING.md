@@ -11,6 +11,8 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests
 ```
 
+Windows では `.venv/bin/` を `.venv\Scripts\` に読み替えてください。
+
 ブラウザを使うテストは、Playwright のブラウザが無いとスキップされます。
 
 ## 決まり

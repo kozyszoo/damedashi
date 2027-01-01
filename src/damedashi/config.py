@@ -9,8 +9,8 @@ LANGS = ("ja", "en")
 
 
 def default_home() -> Path:
-    xdg = os.environ.get("XDG_DATA_HOME")
-    return (Path(xdg) if xdg else Path.home() / ".local/share") / "damedashi"
+    base = os.environ.get("XDG_DATA_HOME") or (os.environ.get("LOCALAPPDATA") if os.name == "nt" else None)
+    return (Path(base) if base else Path.home() / ".local/share") / "damedashi"
 
 
 @dataclass(frozen=True)
@@ -75,7 +75,8 @@ def normalize_origin(url: str) -> str:
 
 def load(env=None) -> Config:
     env = os.environ if env is None else env
-    home = Path(env.get("DAMEDASHI_HOME") or default_home()).expanduser()
+    # absolute, because the server and later commands may run in another folder
+    home = Path(env.get("DAMEDASHI_HOME") or default_home()).expanduser().absolute()
     try:
         raw = json.loads((home / "config.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -85,7 +86,7 @@ def load(env=None) -> Config:
     lang = str(pick("lang", "DAMEDASHI_LANG", "ja")).lower()
     rules = pick("rules_dir", "DAMEDASHI_RULES_DIR", "")
     return Config(home=home, port=int(pick("port", "DAMEDASHI_PORT", 4331)), public_url=public,
-                  rules_dir=Path(rules).expanduser() if rules else None, lang=lang if lang in LANGS else "ja")
+                  rules_dir=Path(rules).expanduser().absolute() if rules else None, lang=lang if lang in LANGS else "ja")
 
 
 _current: Config | None = None
