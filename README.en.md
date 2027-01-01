@@ -14,6 +14,7 @@ A note placed on the image includes its coordinates and, when available, the ele
 ## Features
 
 - Capture Office documents (including PowerPoint), PDF, Markdown, images, web pages, macOS windows, Android and iOS Simulator
+- Review a video by preparing a PDF or images that show its scenes next to the script
 - Annotate in the browser with boxes, arrows and text
 - Export notes as Markdown and JSON
 - Check in the next round whether earlier issues were fixed
