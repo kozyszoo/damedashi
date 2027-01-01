@@ -12,13 +12,24 @@ const view = $('view');
 let zoom = 1;                       // 「ちょうど良い大きさ」を 1 とした倍率
 
 // ---------- 拡大・縮小 ----------
-const viewH = () => parseFloat(getComputedStyle(view).maxHeight) || innerHeight * .7;
+// 広い画面では、上のボタンと下の行を除いた残りの高さを表示枠に使う。狭い画面は CSS の高さのまま
+const wide = matchMedia('(min-width:861px)');
+function fitView() {
+  if (!wide.matches) { view.style.maxHeight = ''; return; }
+  const top = view.getBoundingClientRect().top + scrollY, below = view.nextElementSibling;
+  const rest = below.offsetHeight + parseFloat(getComputedStyle(below).marginTop) + parseFloat(getComputedStyle($('layout')).paddingBottom);
+  view.style.maxHeight = Math.max(240, Math.floor(innerHeight - top - rest)) + 'px';
+}
+const viewH = () => (parseFloat(getComputedStyle(view).maxHeight) || innerHeight * .7) - 2;      // 2 は枠線の分
 const allScale = () => Math.min(view.clientWidth / cv.width, viewH() / cv.height, 1);
-// 縦長は横幅に合わせて読み、横長は全体が入る大きさを基準にする
-const baseScale = () => cv.height > cv.width ? Math.min(view.clientWidth / cv.width, 1) : allScale();
+// 1ページ全体が入る大きさを基準にする。A4 の文書もスマホの画面も上下に動かさずに見える。
+// 長い Web ページは、全体を入れると字が読めないので横幅に合わせる
+const LONG = 2.5;
+const baseScale = () => cv.height > cv.width * LONG ? Math.min(view.clientWidth / cv.width, 1) : allScale();
 function applyZoom() {
   if (!cv.width || !view.clientWidth) return;
-  cv.style.width = Math.round(cv.width * baseScale() * zoom) + 'px';
+  fitView();
+  cv.style.width = Math.floor(cv.width * baseScale() * zoom) + 'px';
   $('zfit').textContent = Math.round(zoom * 100) + '%';
 }
 const clampZoom = z => Math.min(Math.max(z, Math.min(allScale() / baseScale(), 1) * .8), Math.max(3 / baseScale(), 1));
