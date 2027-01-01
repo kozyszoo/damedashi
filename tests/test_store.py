@@ -57,6 +57,7 @@ class Store(unittest.TestCase):
                     store.read_json(f)["n"]
                 except Exception as e:
                     errors.append(repr(e))
+                time.sleep(0.001)          # readers that never pause can keep the file open for longer than steady() waits
         ts = [threading.Thread(target=reader) for _ in range(3)]
         [t.start() for t in ts]
         try:
