@@ -2,7 +2,7 @@
 
 [日本語](README.md)
 
-damedashi is a CLI tool for marking up screenshots of slides, documents, web pages and apps, and turning the marks into review notes that an AI coding agent can act on. The name comes from *dame-dashi*, Japanese for pointing out what needs fixing.
+damedashi is a CLI tool that works with your web browser. Mark up screenshots of slides, documents, web pages and apps, and it turns the marks into review notes that an AI coding agent can act on. The name comes from *dame-dashi*, Japanese for pointing out what needs fixing.
 
 ![Drawing a box around a button on a web page, adding a comment, and checking the page again after an AI agent has fixed it (screens in Japanese)](docs/assets/demo.gif)
 
