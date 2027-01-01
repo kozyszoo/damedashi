@@ -38,6 +38,14 @@
 
 ### 1. damedashi を入れる
 
+先に、`python3` のバージョンが 3.11 以上かを確かめます。
+
+```sh
+python3 --version
+```
+
+3.11 より古い場合（macOS に付属する Python は 3.9 のことがあります）は、3.11 以上の Python を入れて、次の1行目の `python3` を `python3.13` のようにバージョン付きの名前に置き換えてください。
+
 ```sh
 python3 -m venv ~/.venv-damedashi
 source ~/.venv-damedashi/bin/activate

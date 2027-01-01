@@ -39,6 +39,14 @@ Some sources need additional tools. After installation, run `damedashi doctor` t
 
 ### 1. Install damedashi
 
+First, check that `python3` is version 3.11 or later.
+
+```sh
+python3 --version
+```
+
+If it is older (the Python that ships with macOS may be 3.9), install Python 3.11 or later and replace `python3` in the first line below with the versioned name, such as `python3.13`.
+
 ```sh
 python3 -m venv ~/.venv-damedashi
 source ~/.venv-damedashi/bin/activate
