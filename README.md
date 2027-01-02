@@ -4,7 +4,7 @@
 
 スライドや Web ページのスクリーンショットに赤入れし、AI コーディングエージェントが読める指摘として出力する Web ブラウザ連動の CLI ツールです。
 
-![Web ページのボタンを四角で囲んでコメントを書き、AI エージェントが修正した画面を再度確認する様子](docs/assets/demo.gif)
+![Web ページの直したい所を囲んでコメントを書き、その指摘を AI エージェントに渡して直してもらい、スライドも同じように囲む様子](docs/assets/demo.gif)
 
 ![赤入れ画面の全体。左にページの一覧、中央に四角・矢印・文字で3か所の指摘を書き込んだ Web ページ、右に指摘の一覧が並ぶ](docs/assets/screen.png)
 
@@ -28,7 +28,6 @@ AI エージェントに次の文をそのまま渡すと、導入から動作�
 ```text
 https://github.com/kozyszoo/damedashi の README の「インストール」に従って、
 damedashi を入れ、このプロジェクトにスキルを追加してください。
-damedashi コマンドは、仮想環境の外でも使えるようにしてください。
 手順にないツールのインストールや、PATH の変更、ファイルの上書きが必要なら、先に確認してください。
 最後に https://example.com を撮影して、赤入れ画面の URL を教えてください。
 ```
@@ -47,7 +46,7 @@ damedashi コマンドは、仮想環境の外でも使えるようにしてく�
 |---|---|
 | PDF、Markdown | [Poppler](https://poppler.freedesktop.org/) |
 | Office 文書（PowerPoint を含む） | [LibreOffice](https://www.libreoffice.org/)、Poppler |
-| macOS のウィンドウ | `pyobjc-framework-Quartz` |
+| macOS のウィンドウ | `pyobjc-framework-Quartz`（uv の場合は、下の `uv tool install` に `--with pyobjc-framework-Quartz` を付ける） |
 | Android | `adb` |
 | iOS シミュレーター | Xcode |
 
@@ -55,7 +54,19 @@ damedashi コマンドは、仮想環境の外でも使えるようにしてく�
 
 ### 1. damedashi を入れる
 
-#### macOS・Linux
+[uv](https://docs.astral.sh/uv/getting-started/installation/) を使う場合は、次の2行を実行します。2行目は、Web ページと Markdown の撮影に使うブラウザを入れるコマンドです。
+
+```sh
+uv tool install --python 3.13 --with-executables-from playwright "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi"
+playwright install chromium
+```
+
+インストール後に `playwright` や `damedashi` が見つからないときは、`uv tool update-shell` を実行してターミナルを開き直してください。
+
+<details>
+<summary>uv を使わずに入れる場合と、Windows の場合</summary>
+
+**macOS・Linux**
 
 先に、`python3` のバージョンが 3.11 以上かを確かめます。
 
@@ -72,7 +83,7 @@ pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi
 playwright install chromium
 ```
 
-#### Windows
+**Windows**
 
 PowerShell で実行します。先に、`py -3 --version` で Python のバージョンが 3.11 以上かを確かめてください。
 
@@ -83,7 +94,9 @@ pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi
 playwright install chromium
 ```
 
-2行目の設定は、そのウィンドウを閉じるまで有効です。次に開いたときは、2行目だけをもう一度実行してください。Windows では、Android の画面の撮影と、次の「エージェントのスキルを入れる」の手順は未検証です。
+2行目は、`damedashi` を使えるようにする設定です。PowerShell を開くたびに、2行目だけをもう一度実行してください。
+
+</details>
 
 ### 2. エージェントのスキルを入れる
 
@@ -103,7 +116,13 @@ apm install kozyszoo/damedashi/skills/damedashi --target antigravity
 apm install kozyszoo/damedashi/skills/damedashi --target copilot
 ```
 
-Codex と Antigravity は、Web ページの赤入れを受け取って修正し、再確認するまでの動作を確認しています。GitHub Copilot は、コマンドでスキルが追加されることだけを確認しており、赤入れの動作は未検証です。
+Codex と Antigravity では、Web ページの赤入れを受け取って修正し、再確認するまでの動作を確認しています。
+
+### 未検証の項目
+
+- Linux・Windows での uv による導入
+- Windows でのスキルの追加と Android の画面の撮影
+- GitHub Copilot での赤入れ（スキルが追加されることは確認済み）
 
 ## 使い方
 

@@ -4,7 +4,7 @@
 
 damedashi is a CLI tool that works with your web browser. Mark up screenshots of slides, documents, web pages and apps, and it turns the marks into review notes that an AI coding agent can act on. The name comes from *dame-dashi*, Japanese for pointing out what needs fixing.
 
-![Drawing a box around a button on a web page, adding a comment, and checking the page again after an AI agent has fixed it (screens in Japanese)](docs/assets/demo.gif)
+![A user draws a box around a button, adds a comment and gives the notes to an AI agent. The agent fixes the page. A slide is marked up the same way (screens in Japanese)](docs/assets/demo.gif)
 
 ![The annotation screen: page thumbnails on the left, a web page marked up with a box, an arrow and text in the middle, and the list of notes on the right](docs/assets/screen.png)
 
@@ -29,7 +29,6 @@ Paste this prompt into your AI agent to have it install damedashi and run a test
 ```text
 Follow the "Installation" section of https://github.com/kozyszoo/damedashi/blob/main/README.en.md
 to install damedashi and add its skill to this project.
-Make the damedashi command available outside the virtual environment too.
 Ask me first if you need to install tools not covered there, change PATH or overwrite a file.
 Finally, capture https://example.com and give me the URL of the annotation screen.
 ```
@@ -48,7 +47,7 @@ Some sources need additional tools. After installation, run `damedashi doctor` t
 |---|---|
 | PDF, Markdown | [Poppler](https://poppler.freedesktop.org/) |
 | Office documents, including PowerPoint | [LibreOffice](https://www.libreoffice.org/) and Poppler |
-| macOS windows | `pyobjc-framework-Quartz` |
+| macOS windows | `pyobjc-framework-Quartz` (with uv, add `--with pyobjc-framework-Quartz` to the `uv tool install` command below) |
 | Android | `adb` |
 | iOS Simulator | Xcode |
 
@@ -56,7 +55,19 @@ Some sources need additional tools. After installation, run `damedashi doctor` t
 
 ### 1. Install damedashi
 
-#### macOS and Linux
+With [uv](https://docs.astral.sh/uv/getting-started/installation/), run these two commands. The second one installs the browser used to capture web pages and Markdown.
+
+```sh
+uv tool install --python 3.13 --with-executables-from playwright "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi"
+playwright install chromium
+```
+
+If `playwright` or `damedashi` is not found after installation, run `uv tool update-shell` and open a new terminal.
+
+<details>
+<summary>Without uv, or on Windows</summary>
+
+**macOS and Linux**
 
 First, check that `python3` is version 3.11 or later.
 
@@ -73,7 +84,7 @@ pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi
 playwright install chromium
 ```
 
-#### Windows
+**Windows**
 
 Use PowerShell. First, run `py -3 --version` and check that Python is 3.11 or later.
 
@@ -84,11 +95,13 @@ pip install "damedashi[web,markdown] @ git+https://github.com/kozyszoo/damedashi
 playwright install chromium
 ```
 
-The second line lasts until you close the window. Run that line again when you open a new one. On Windows, capturing Android screens and the next step, adding the agent skill, are untested.
+The second line makes `damedashi` available. Run that line again each time you open PowerShell.
+
+</details>
 
 ### 2. Add the agent skill
 
-With the [skill](skills/damedashi/SKILL.md), your agent asks for a review, fixes the notes and records the result. Add it with [APM](https://github.com/microsoft/apm), using the command for your agent.
+With the [skill](skills/damedashi/SKILL.md), your agent asks for a review, makes the requested changes and records the result. Add it with [APM](https://github.com/microsoft/apm), using the command for your agent.
 
 ```sh
 # Claude Code
@@ -104,7 +117,13 @@ apm install kozyszoo/damedashi/skills/damedashi --target antigravity
 apm install kozyszoo/damedashi/skills/damedashi --target copilot
 ```
 
-With Codex and Antigravity, we have confirmed the full loop on a web page: receiving the notes, fixing the page and checking it again. With GitHub Copilot, we have only confirmed that the command adds the skill; reviewing with it is untested.
+With Codex and Antigravity, we have confirmed the full loop on a web page: receiving the notes, fixing the page and checking it again.
+
+### Untested
+
+- Installing with uv on Linux and Windows
+- Adding the agent skill and capturing Android screens on Windows
+- Reviewing with GitHub Copilot (we have confirmed only that the skill is added)
 
 ## Usage
 
